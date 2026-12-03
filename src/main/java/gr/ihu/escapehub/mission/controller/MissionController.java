@@ -22,15 +22,17 @@ public class MissionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MissionDto>> getMissions() {
-        return ResponseEntity.ok(missionService.getAllMissions());
+    public ResponseEntity<List<MissionDto>> getMissions(
+            @RequestParam(defaultValue = "1") int roomId) {
+        return ResponseEntity.ok(missionService.getMissionsByRoom(roomId));
     }
 
     @PostMapping("/{missionId}/complete")
     public ResponseEntity<?> completeMission(@PathVariable String missionId) {
         return missionService.completeMission(missionId)
                 .map(updated -> {
-                    List<MissionDto> all = missionService.getAllMissions();
+                    int roomId = updated.getRoomId() != null ? updated.getRoomId() : 1;
+                    List<MissionDto> all = missionService.getMissionsByRoom(roomId);
                     movementHandler.broadcastMissionUpdated(updated, all);
                     return ResponseEntity.ok(Map.of("mission", updated, "missions", all));
                 })
