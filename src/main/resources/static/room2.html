@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=sully.html">
     <title>EscapeHub — Δωμάτιο 2: Πτέρυγα Sully</title>
+    <script>
+        window.location.replace('sully.html');
+    </script>
     <style>
         * {
             box-sizing: border-box;
@@ -53,19 +57,6 @@
             margin: 0 0 24px 0;
             line-height: 1.55;
         }
-        .player-card {
-            background: #180c0f;
-            border: 1px solid rgba(220, 38, 38, 0.35);
-            border-radius: 10px;
-            padding: 14px 18px;
-            margin-bottom: 28px;
-            font-size: 15px;
-            color: #e8dada;
-        }
-        .player-name {
-            color: #f87171;
-            font-weight: 700;
-        }
         .actions {
             display: flex;
             gap: 12px;
@@ -101,12 +92,6 @@
         .btn-secondary:hover {
             background: rgba(220, 38, 38, 0.16);
         }
-        .room2-notice {
-            margin-top: 18px;
-            font-size: 13.5px;
-            color: #f87171;
-            display: none;
-        }
     </style>
 </head>
 <body>
@@ -120,8 +105,8 @@
         Καλώς ήρθες στο Δωμάτιο 2, <span id="player-display-name" class="player-name">Εξερευνητή</span>!
     </div>
     <div class="actions">
-        <button type="button" id="start-room2-btn" class="btn btn-primary">Συνέχεια (Έναρξη Δωματίου 2)</button>
-        <button type="button" id="exit-game-btn" class="btn btn-secondary">Έξοδος από το παιχνίδι</button>
+        <a href="sully.html" id="start-room2-btn" class="btn btn-primary">Είσοδος στην Πτέρυγα Sully</a>
+        <a href="lobby.html" id="exit-game-btn" class="btn btn-secondary">Έξοδος στο Lobby</a>
     </div>
 </main>
 

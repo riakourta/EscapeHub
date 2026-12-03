@@ -6,6 +6,8 @@ public class MissionDto {
     private String title;
     private String description;
     private boolean completed;
+    private Integer roomId;
+    private String validationRule;
 
     public MissionDto() {}
 
@@ -17,8 +19,18 @@ public class MissionDto {
         this.completed = completed;
     }
 
+    public MissionDto(String id, int order, String title, String description, boolean completed, Integer roomId, String validationRule) {
+        this.id = id;
+        this.order = order;
+        this.title = title;
+        this.description = description;
+        this.completed = completed;
+        this.roomId = roomId;
+        this.validationRule = validationRule;
+    }
+
     public MissionDto copy() {
-        return new MissionDto(id, order, title, description, completed);
+        return new MissionDto(id, order, title, description, completed, roomId, validationRule);
     }
 
     public String getId() { return id; }
@@ -35,4 +47,10 @@ public class MissionDto {
 
     public boolean isCompleted() { return completed; }
     public void setCompleted(boolean completed) { this.completed = completed; }
+
+    public Integer getRoomId() { return roomId; }
+    public void setRoomId(Integer roomId) { this.roomId = roomId; }
+
+    public String getValidationRule() { return validationRule; }
+    public void setValidationRule(String validationRule) { this.validationRule = validationRule; }
 }
