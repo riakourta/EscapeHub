@@ -73,4 +73,40 @@ class PuzzleServiceTest {
 
         assertTrue(puzzleService.isDoorUnlocked());
     }
+
+    @Test
+    void room2DoorStartsLockedWithDenonNextRoom() {
+        assertFalse(puzzleService.isDoorUnlocked(2));
+        assertEquals("denon.html", puzzleService.getNextRoom(2));
+    }
+
+    @Test
+    void room2DoorRemainsLockedWhenSamePlayerEntersBothYears() {
+        journalService.recordClue("Ο Καθιστός Γραφέας βρέθηκε το 1850", "rozalia");
+        journalService.recordClue("Η Αφροδίτη της Μήλου βρέθηκε το 1820", "rozalia");
+
+        assertFalse(puzzleService.isDoorUnlocked(2));
+        assertTrue(publishedEvents.isEmpty());
+    }
+
+    @Test
+    void room2DoorRemainsLockedWhenOneYearIsMissing() {
+        journalService.recordClue("1850", "rozalia");
+        journalService.recordClue("1722", "eleftheria");
+
+        assertFalse(puzzleService.isDoorUnlocked(2));
+        assertTrue(publishedEvents.isEmpty());
+    }
+
+    @Test
+    void room2DoorUnlocksWhenTwoDifferentPlayersShare1850And1820() {
+        journalService.recordClue("Ο Γραφέας ανακαλύφθηκε το 1850", "rozalia");
+        assertFalse(puzzleService.isDoorUnlocked(2));
+
+        journalService.recordClue("Αφροδίτη της Μήλου - 1820", "eleftheria");
+        assertTrue(puzzleService.isDoorUnlocked(2));
+        assertEquals(1, publishedEvents.size());
+        assertEquals("2", publishedEvents.get(0).roomId());
+        assertEquals("denon.html", publishedEvents.get(0).nextRoom());
+    }
 }
