@@ -17,6 +17,7 @@ public class InventoryService {
     private final Map<Long, Map<String, InventoryItemDto>> playerInventories = new ConcurrentHashMap<>();
     private final JournalService journalService;
     private final ApplicationEventPublisher eventPublisher;
+    private static final int MAX_NOTE_LENGTH = 300;
 
     public InventoryService(JournalService journalService, ApplicationEventPublisher eventPublisher) {
         this.journalService = journalService;
@@ -56,7 +57,49 @@ public class InventoryService {
         }
     }
 
+    public List<InventoryItemDto> addHandwrittenNote(Long userId, String text, String authorNickname) {
+        if (userId == null) {
+            throw new IllegalArgumentException("Μη έγκυρος χρήστης.");
+        }
+        if (text == null || text.trim().isEmpty()) {
+            throw new IllegalArgumentException("Η χειρόγραφη σημείωση δεν μπορεί να είναι κενή.");
+        }
+        String cleanText = text.trim();
+        if (cleanText.length() > MAX_NOTE_LENGTH) {
+            throw new IllegalArgumentException("Η σημείωση δεν μπορεί να ξεπερνά τους " + MAX_NOTE_LENGTH + " χαρακτήρες.");
+        }
+
+        String cleanAuthor = (authorNickname != null && !authorNickname.isBlank())
+                ? authorNickname.trim()
+                : "Παίκτης";
+
+        String noteId = "note-" + java.util.UUID.randomUUID();
+        InventoryItemDto noteItem = new InventoryItemDto(
+                noteId,
+                cleanText,
+                "",
+                "Χειρόγραφη Σημείωση",
+                false,
+                cleanAuthor,
+                true
+        );
+
+        Map<String, InventoryItemDto> items = playerInventories.computeIfAbsent(
+                userId,
+                key -> new LinkedHashMap<>()
+        );
+
+        synchronized (items) {
+            items.put(noteId, noteItem);
+            return List.copyOf(items.values());
+        }
+    }
+
     public ShareResult shareItem(Long userId, String itemId) {
+        return shareItem(userId, itemId, null);
+    }
+
+    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname) {
         if (itemId == null || itemId.isBlank()) {
             throw new IllegalArgumentException("Το itemId είναι υποχρεωτικό.");
         }
@@ -80,12 +123,24 @@ public class InventoryService {
             updatedInventory = List.copyOf(items.values());
         }
 
-        List<JournalEntry> journalEntries = journalService.recordClue(
-                sharedItem.id(),
-                sharedItem.title(),
-                sharedItem.description(),
-                sharedItem.sourceExhibit()
-        );
+        List<JournalEntry> journalEntries;
+        if (sharedItem.handwritten()) {
+            String author = (sharedItem.authorNickname() != null && !sharedItem.authorNickname().isBlank())
+                    ? sharedItem.authorNickname()
+                    : fallbackAuthorNickname;
+            journalEntries = journalService.recordHandwrittenNote(
+                    sharedItem.id(),
+                    sharedItem.title(),
+                    author
+            );
+        } else {
+            journalEntries = journalService.recordClue(
+                    sharedItem.id(),
+                    sharedItem.title(),
+                    sharedItem.description(),
+                    sharedItem.sourceExhibit()
+            );
+        }
 
         publishJournalUpdate(journalEntries);
         return new ShareResult(updatedInventory, journalEntries);

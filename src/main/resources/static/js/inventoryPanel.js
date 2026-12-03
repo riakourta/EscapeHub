@@ -2,6 +2,18 @@
     const SLOT_ID = 'inventory-slot';
     const LIST_ID = 'personal-inventory-list';
     const COUNT_ID = 'personal-inventory-count';
+    const NOTE_INPUT_ID = 'intventory-note-input';
+    const NOTE_SAVE_BTN_ID = 'intventory-note-save-btn';
+
+    function getPlayerNickname() {
+        const nickKey = (typeof API_CONFIG !=='undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.NICKNAME)
+            ? API_CONFIG.STORAGE_KEYS.NICKNAME
+            : 'nickname';
+        return localStorage.getItem(nickKey)
+            || localStorage.getItem('playerNickname')
+            || localStorage.getItem('username')
+            || '';
+    }
 
     function getAuthHeaders() {
         const tokenKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.TOKEN)
@@ -55,15 +67,61 @@
             const panel = document.createElement('section');
             panel.className = 'inventory-panel';
             panel.innerHTML = `
-                <div class="inventory-panel-header">
-                    <h3 class="inventory-panel-title">Προσωπικό Inventory</h3>
-                    <span id="${COUNT_ID}" class="inventory-count-badge">0</span>
-                </div>
-                <ul id="${LIST_ID}" class="inventory-list">
-                    <li class="inventory-empty">Κανένα προσωπικό στοιχείο ακόμα...</li>
-                </ul>
-            `;
+            <div class="inventory-panel-header">
+                <h3 class="inventory-panel-title">Προσωπικό Inventory</h3>
+                <span id="${COUNT_ID}" class="inventory-count-badge">0</span>
+            </div>
+            <div class="inventory-note-form">
+                <input
+                    type="text"
+                    id="${NOTE_INPUT_ID}"
+                    class="inventory-note-input"
+                    maxlength="300"
+                    placeholder="Γράψε χειρόγραφη σημείωση..."
+                    autocomplete="off"
+                />
+                <button type="button" id="${NOTE_SAVE_BTN_ID}" class="inventory-note-save-btn">
+                    Αποθήκευση
+                </button>
+            </div>
+            <ul id="${LIST_ID}" class="inventory-list">
+                <li class="inventory-empty">Κανένα προσωπικό στοιχείο ακόμα...</li>
+            </ul>
+        `;
             slot.appendChild(panel);
+
+            const inputEl = panel.querySelector(`#${NOTE_INPUT_ID}`);
+            const saveBtn = panel.querySelector(`#${NOTE_SAVE_BTN_ID}`);
+
+            const handleSaveNote = async () => {
+                const text = inputEl.value.trim();
+                if (!text) return;
+                saveBtn.disabled = true;
+                try {
+                    const updatedItems = await apiRequest('/api/inventory/notes', 'POST', {
+                        text,
+                        nickname: getPlayerNickname()
+                    });
+                    inputEl.value = '';
+                    renderItems(updatedItems);
+                } catch (err) {
+                    console.error('Αποτυχία αποθήκευσης σημείωσης:', err);
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            };
+
+            ['keydown', 'keyup', 'keypress'].forEach(evtName => {
+                inputEl.addEventListener(evtName, (e) => {
+                    e.stopPropagation();
+                    if (evtName === 'keydown' && e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveNote();
+                    }
+                });
+            });
+
+            saveBtn.addEventListener('click', handleSaveNote);
         }
         return slot;
     }
@@ -89,6 +147,14 @@
             return;
         }
 
+        if (item.handwritten) {
+            li.classList.add('inventory-item--note');
+            const tagEl = document.createElement('span');
+            tagEl.className = 'inventory-note-badge';
+            tagEl.textContent = '📝 Χειρόγραφη';
+            li.appendChild(tagEl);
+        }
+
         for (const item of safeItems) {
             const li = document.createElement('li');
             li.className = 'inventory-item';
@@ -110,8 +176,8 @@
             shareBtn.className = 'inventory-share-btn';
             shareBtn.disabled = Boolean(item.shared);
             shareBtn.textContent = item.shared
-                ? 'Κοινοποιήθηκε'
-                : 'Μεταφορά στο Κοινό Ημερολόγιο';
+                ? 'Κοινοποιήθηκε ✓'
+                : 'Κοινοποίηση στο Κοινό Ημερολόγιο';
 
             if (!item.shared) {
                 shareBtn.addEventListener('click', async () => {

@@ -45,6 +45,21 @@ public class JournalService {
         return getEntries();
     }
 
+    public synchronized List<JournalEntry> recordHandwrittenNote(
+            String noteId,
+            String text,
+            String authorNickname
+    ) {
+        String cleanAuthor = (authorNickname != null && !authorNickname.isBlank())
+                ? authorNickname.trim()
+                : "Παίκτης";
+        String cleanText = text != null ? text.trim() : "";
+        String formattedMessage = "📝 [" + cleanAuthor + "]: " + cleanText;
+
+        addOnce("HANDWRITTEN_NOTE", noteId, formattedMessage, cleanAuthor);
+        return getEntries();
+    }
+
     public synchronized List<JournalEntry> getEntries() {
         return List.copyOf(entries.values());
     }

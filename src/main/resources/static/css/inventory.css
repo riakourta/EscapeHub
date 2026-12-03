@@ -6,7 +6,7 @@
     margin-bottom: 8px;
     display: flex;
     flex-direction: column;
-    max-height: 155px;
+    max-height: 175px;
     box-sizing: border-box;
 }
 
@@ -98,4 +98,58 @@
     background: #262638;
     color: #94a3b8;
     cursor: default;
+}
+
+.inventory-note-form {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 6px;
+}
+
+.inventory-note-input {
+    flex: 1;
+    min-width: 0;
+    background: #141422;
+    border: 1px solid #2e2e44;
+    border-radius: 4px;
+    padding: 4px 7px;
+    font-size: 0.74rem;
+    color: #f1f5f9;
+    outline: none;
+}
+
+.inventory-note-input:focus {
+    border-color: #e6c36a;
+}
+
+.inventory-note-save-btn {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #0d0d14;
+    background: #00d2ff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.inventory-note-save-btn:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.inventory-note-save-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.inventory-item--note {
+    border-left: 3px solid #00d2ff;
+}
+
+.inventory-note-badge {
+    align-self: flex-start;
+    font-size: 0.65rem;
+    color: #00d2ff;
+    letter-spacing: 0.2px;
 }
