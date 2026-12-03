@@ -34,27 +34,7 @@
             margin-bottom: 12px;
             font-size: 0.92rem;
             color: #ccc;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .hud-exit-btn {
-            background: #151522;
-            color: #e0e0e0;
-            border: 1px solid #2a2a3d;
-            padding: 5px 12px;
-            border-radius: 4px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            text-decoration: none;
-            transition: background 0.2s ease, border-color 0.2s ease;
-        }
-
-        .hud-exit-btn:hover {
-            background: #b30000;
-            border-color: #ff1a1a;
-            color: #fff;
+            text-align: center;
         }
 
         .main-layout {
@@ -72,7 +52,7 @@
             overflow: hidden;
         }
 
-        #sullyCanvas {
+        #museumCanvas {
             display: block;
             background-color: #101018;
         }
@@ -86,6 +66,10 @@
                 rgba(15, 15, 25, 0.25) 20%,
                 rgba(0, 0, 0, 0.95) 90%
             );
+            transition: box-shadow 0.5s ease;
+        }
+
+        .darkness-overlay.alarm-active {
             animation: roomAlarm 1.5s infinite alternate ease-in-out;
         }
 
@@ -103,7 +87,20 @@
             height: 600px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .sidebar::-webkit-scrollbar,
+        .journal-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb,
+        .journal-panel::-webkit-scrollbar-thumb {
+            background: #2a2a3d;
+            border-radius: 3px;
         }
 
         .journal-panel {
@@ -111,8 +108,10 @@
             border: 1px solid #262638;
             border-radius: 6px;
             padding: 12px;
-            flex: 1;
+            min-height: 150px;
+            max-height: 190px;
             overflow-y: auto;
+            flex-shrink: 0;
         }
 
         .journal-panel h2 {
@@ -136,22 +135,93 @@
             padding: 7px 9px;
             border-left: 3px solid #00d2ff;
             border-radius: 3px;
+            animation: fadeInEntry 0.3s ease;
+        }
+
+        @keyframes fadeInEntry {
+            from {
+                opacity: 0;
+                transform: translateX(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        #inventory-slot,
+        #translator-slot {
+            flex-shrink: 0;
+        }
+
+        /* Styling για το Abort Modal (gameChatAndExit.js όταν μείνουν ≤ 2 παίκτες) */
+        .alarm-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 20px #ff0000);
+            animation: pulseAlarm 0.8s infinite alternate;
+        }
+
+        @keyframes pulseAlarm {
+            from {
+                transform: scale(1);
+                filter: drop-shadow(0 0 10px #ff0000);
+            }
+            to {
+                transform: scale(1.15);
+                filter: drop-shadow(0 0 30px #ff3333);
+            }
+        }
+
+        .modal-box {
+            max-width: 600px;
+            border: 1px solid #8b0000;
+            padding: 2.5rem;
+            background: #0d0d12;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.25);
+            border-radius: 8px;
+            color: #fff;
+        }
+
+        .modal-box h1 {
+            color: #ff3333;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .modal-box p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 1.6rem;
+            color: #cccccc;
         }
     </style>
+
+    <!-- Όλα τα CSS αρχεία της ομάδας -->
+    <link rel="stylesheet" href="css/playerColors.css">
+    <link rel="stylesheet" href="css/searchBar.css">
+    <link rel="stylesheet" href="css/inventory.css">
+    <link rel="stylesheet" href="css/exhibitModal.css">
+    <link rel="stylesheet" href="css/puzzleUi.css">
+    <link rel="stylesheet" href="css/missionsHud.css">
+    <link rel="stylesheet" href="css/curatorTranslator.css">
 </head>
 
-<body>
-<div class="hud">
-    <div>
-        🔦 <b>Πτέρυγα Sully (Δωμάτιο 2)</b> | Περάσατε επιτυχώς από την Πτέρυγα Richelieu! Κίνηση: <b>⬆️ ⬇️ ⬅️ ➡️</b> ή <b>W A S D</b>
-    </div>
-    <a href="lobby.html" class="hud-exit-btn">Έξοδος στο Lobby</a>
+<body data-room-id="2">
+<div class="hud" id="hud-text">
+    🔦 <b>Πτέρυγα Sully (Δωμάτιο 2)</b> |
+    Πλησιάστε τα εκθέματα (⬆️ ⬇️ ⬅️ ➡️) & πατήστε <b>I</b> για Πληροφορίες |
+    Έξοδος: <b>Προς Πτέρυγα Denon</b>
 </div>
 
+<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1126px; max-width: 100%;"></div>
+
 <div class="main-layout">
+    <div id="missions-hud-slot"></div>
+
     <div id="game-wrapper">
-        <canvas id="sullyCanvas" width="800" height="600"></canvas>
-        <div id="darkness" class="darkness-overlay"></div>
+        <canvas id="museumCanvas" width="800" height="600"></canvas>
+        <div id="darkness" class="darkness-overlay alarm-active"></div>
     </div>
 
     <aside class="sidebar">
@@ -162,186 +232,153 @@
                 <li>Είσοδος στην Πτέρυγα Sully.</li>
             </ul>
         </section>
+
+        <div id="inventory-slot"></div>
+        <div id="translator-slot"></div>
+
+        <div id="chat-container" style="display: none;"></div>
+        <div style="height: 230px; flex-shrink: 0;"></div>
     </aside>
 </div>
 
 <div class="legend-bar" style="margin-top: 10px; font-size: 0.82rem; color: #777; display: flex; gap: 18px;">
     <span><b style="color:#00d2ff">●</b> Εσύ</span>
     <span><b style="color:#ff9900">●</b> Συμπαίκτης</span>
+    <span><b style="color:#e6c36a">[I]</b> Πληροφορίες Εκθέματος</span>
+    <span><b style="color:#ff4444">▮</b> Κλειδωμένη Θύρα Denon</span>
 </div>
 
+<div id="modals-root"></div>
+
+<!-- Κοινά scripts παιχνιδιού -->
+<script src="apiClient.js"></script>
+<script src="js/playerMovement.js"></script>
+<script src="js/gameSocket.js"></script>
+<script src="js/gameRenderer.js"></script>
+
+<!-- Διαμόρφωση χάρτη Πτέρυγας Sully (Δωμάτιο 2) & κλειδωμένης πόρτας Denon -->
 <script>
-    (() => {
-        const canvas = document.getElementById('sullyCanvas');
-        const ctx = canvas.getContext('2d');
+    window.CURRENT_ROOM_ID = 2;
 
-        const W = canvas.width;
-        const H = canvas.height;
-        const PLAYER_RADIUS = 11;
-        const SPEED = 3.0;
+    if (typeof roomConfig !== 'undefined') {
+        roomConfig.roomId = 2;
+        roomConfig.alarmTriggered = true;
+        roomConfig.coOpPuzzle = null;
 
-        const myName = localStorage.getItem('playerNickname')
-            || localStorage.getItem('username')
-            || 'Εσύ';
-
-        // Οι παίκτες μπαίνουν περπατώντας από αριστερά (από την Πτέρυγα Richelieu)
-        const players = [
+        roomConfig.obstacles = [
             {
-                name: myName,
-                color: '#00d2ff',
-                x: -20,
-                y: H / 2 - 22,
-                targetX: 115,
-                angle: 0,
-                entering: true,
-                isLocal: true
+                id: 'sully-scribe',
+                x: 170,
+                y: 120,
+                width: 125,
+                height: 65,
+                label: 'Καθιστός Γραφέας',
+                collected: false
             },
             {
-                name: 'Συμπαίκτης',
-                color: '#ff9900',
-                x: -60,
-                y: H / 2 + 24,
-                targetX: 90,
-                angle: 0,
-                entering: true,
-                isLocal: false
+                id: 'sully-venus',
+                x: 485,
+                y: 120,
+                width: 135,
+                height: 65,
+                label: 'Αφροδίτη της Μήλου',
+                collected: false
+            },
+            {
+                id: 'sully-sphinx',
+                x: 330,
+                y: 265,
+                width: 135,
+                height: 65,
+                label: 'Σφίγγα της Τάνιδος',
+                collected: false
+            },
+            {
+                id: 'sully-ramses',
+                x: 170,
+                y: 420,
+                width: 125,
+                height: 65,
+                label: 'Άγαλμα Ραμσή Β\'',
+                collected: false
+            },
+            {
+                id: 'sully-medieval',
+                x: 485,
+                y: 420,
+                width: 135,
+                height: 65,
+                label: 'Μεσαιωνικό Λούβρο',
+                collected: false
             }
         ];
 
-        const keys = {};
-        window.addEventListener('keydown', (e) => {
-            keys[e.key.toLowerCase()] = true;
-        });
-        window.addEventListener('keyup', (e) => {
-            keys[e.key.toLowerCase()] = false;
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            const local = players[0];
-            if (local.entering) return;
-            const rect = canvas.getBoundingClientRect();
-            local.angle = Math.atan2(e.clientY - rect.top - local.y, e.clientX - rect.left - local.x);
-        });
-
-        function update() {
-            players.forEach((p) => {
-                if (p.entering) {
-                    p.x += 2.2;
-                    p.angle = 0;
-                    if (p.x >= p.targetX) {
-                        p.x = p.targetX;
-                        p.entering = false;
-                    }
-                }
-            });
-
-            const local = players[0];
-            if (!local.entering) {
-                let dx = 0;
-                let dy = 0;
-                if (keys['w'] || keys['arrowup']) dy -= SPEED;
-                if (keys['s'] || keys['arrowdown']) dy += SPEED;
-                if (keys['a'] || keys['arrowleft']) dx -= SPEED;
-                if (keys['d'] || keys['arrowright']) dx += SPEED;
-
-                if (dx !== 0 || dy !== 0) {
-                    if (dx !== 0 && dy !== 0) {
-                        dx *= 0.7071;
-                        dy *= 0.7071;
-                    }
-                    local.angle = Math.atan2(dy, dx);
-                    local.x = Math.max(24, Math.min(W - 24, local.x + dx));
-                    local.y = Math.max(24, Math.min(H - 24, local.y + dy));
-                }
+        roomConfig.doors = [
+            {
+                id: 'richelieu-entry-door',
+                x: 0,
+                y: 240,
+                width: 20,
+                height: 120,
+                locked: false,
+                label: ''
+            },
+            {
+                id: 'denon-door',
+                x: 780,
+                y: 240,
+                width: 20,
+                height: 120,
+                locked: true,
+                interactionRadius: 50,
+                targetUrl: 'denon.html',
+                label: 'Προς Πτέρυγα Denon'
             }
-        }
+        ];
+    }
 
-        function drawRoom() {
-            ctx.fillStyle = '#101018';
-            ctx.fillRect(0, 0, W, H);
+    if (typeof playerState !== 'undefined') {
+        playerState.x = 60;
+        playerState.y = 285;
+        playerState.direction = 'right';
+    }
 
-            // Ίδιο πλέγμα πλακιδίων με το Δωμάτιο 1
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-            ctx.lineWidth = 1;
-            for (let x = 0; x <= W; x += 40) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, H);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= H; y += 40) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(W, y);
-                ctx.stroke();
-            }
+    // Δεν υπάρχει intro cutscene στην Πτέρυγα Sully -> ενεργοποίηση κίνησης αμέσως
+    if (typeof isIntroAutoWalking !== 'undefined') {
+        isIntroAutoWalking = false;
+    }
 
-            // Ανοιχτή είσοδος αριστερά (συνέχεια από Πτέρυγα Richelieu)
-            ctx.fillStyle = 'rgba(0, 255, 136, 0.14)';
-            ctx.fillRect(0, H / 2 - 55, 14, 110);
-            ctx.strokeStyle = '#00ff88';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(0, H / 2 - 55, 14, 110);
-
-            ctx.save();
-            ctx.translate(28, H / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.fillStyle = 'rgba(0, 255, 136, 0.55)';
-            ctx.font = 'bold 11px Segoe UI, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('Από Πτέρυγα Richelieu', 0, 0);
-            ctx.restore();
-        }
-
-        function drawPlayer(p) {
-            // Κώνος φακού
-            const coneLength = 240;
-            const spread = 0.55;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.angle);
-            const beam = ctx.createRadialGradient(0, 0, 4, 0, 0, coneLength);
-            beam.addColorStop(0, 'rgba(255, 250, 230, 0.25)');
-            beam.addColorStop(0.6, 'rgba(255, 250, 230, 0.08)');
-            beam.addColorStop(1, 'rgba(255, 250, 230, 0)');
-            ctx.fillStyle = beam;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, coneLength, -spread, spread);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-
-            // Κυκλικός παίκτης με λάμψη
-            ctx.save();
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 12;
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, PLAYER_RADIUS, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.restore();
-
-            // Όνομα παίκτη
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 12px Segoe UI, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(p.name, p.x, p.y - 17);
-        }
-
-        function loop() {
-            update();
-            drawRoom();
-            players.forEach(drawPlayer);
-            requestAnimationFrame(loop);
-        }
-
-        loop();
-    })();
+    // Βοηθητική συνάρτηση ανίχνευσης εγγύτητας στην πόρτα Denon (για το puzzleUi.js)
+    window.getNearbyDoor = function (state = playerState, config = roomConfig) {
+        if (!state || !config || !Array.isArray(config.doors)) return null;
+        return config.doors.find(door => {
+            if (!door.locked && door.id !== 'denon-door') return false;
+            const reach = door.interactionRadius || 45;
+            const reachBox = {
+                x: state.x - reach,
+                y: state.y - reach,
+                width: state.size + reach * 2,
+                height: state.size + reach * 2
+            };
+            return (
+                reachBox.x < door.x + door.width &&
+                reachBox.x + reachBox.width > door.x &&
+                reachBox.y < door.y + door.height &&
+                reachBox.y + reachBox.height > door.y
+            );
+        }) || null;
+    };
 </script>
+
+<script src="js/gameChatAndExit.js"></script>
+
+<!-- Modular scripts των μελών της ομάδας -->
+<script src="js/playerColors.js" defer></script>
+<script src="js/exhibitSearchBar.js" defer></script>
+<script src="js/inventoryPanel.js" defer></script>
+<script src="js/exhibitModal.js" defer></script>
+<script src="js/puzzleUi.js" defer></script>
+<script src="js/missionsHud.js" defer></script>
+<script src="js/curatorTranslator.js" defer></script>
 </body>
 </html>

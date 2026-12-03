@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=sully.html">
     <title>EscapeHub — Δωμάτιο 2: Πτέρυγα Sully</title>
+    <script>
+        window.location.replace('sully.html');
+    </script>
     <style>
         * {
             box-sizing: border-box;
@@ -53,19 +57,6 @@
             margin: 0 0 24px 0;
             line-height: 1.55;
         }
-        .player-card {
-            background: #180c0f;
-            border: 1px solid rgba(220, 38, 38, 0.35);
-            border-radius: 10px;
-            padding: 14px 18px;
-            margin-bottom: 28px;
-            font-size: 15px;
-            color: #e8dada;
-        }
-        .player-name {
-            color: #f87171;
-            font-weight: 700;
-        }
         .actions {
             display: flex;
             gap: 12px;
@@ -101,44 +92,19 @@
         .btn-secondary:hover {
             background: rgba(220, 38, 38, 0.16);
         }
-        .room2-notice {
-            margin-top: 18px;
-            font-size: 13.5px;
-            color: #f87171;
-            display: none;
-        }
     </style>
 </head>
 <body>
 <main class="room-container">
+    <div class="badge">ΔΩΜΑΤΙΟ 2 • ΠΤΕΡΥΓΑ SULLY</div>
+    <h1>Μετάβαση στην Πτέρυγα Sully...</h1>
+    <p class="subtitle">
+        Περάσατε επιτυχώς από την Πτέρυγα Richelieu. Αν δεν γίνει αυτόματη μεταφορά, πατήστε το παρακάτω κουμπί.
+    </p>
     <div class="actions">
-        <button type="button" id="start-room2-btn" class="btn btn-primary">Συνέχεια (Έναρξη Δωματίου 2)</button>
-        <button type="button" id="exit-game-btn" class="btn btn-secondary">Έξοδος από το παιχνίδι</button>
+        <a href="sully.html" id="start-room2-btn" class="btn btn-primary">Είσοδος στην Πτέρυγα Sully</a>
+        <a href="lobby.html" id="exit-game-btn" class="btn btn-secondary">Έξοδος στο Lobby</a>
     </div>
 </main>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const nickname = localStorage.getItem('playerNickname') || localStorage.getItem('username');
-        const nameEl = document.getElementById('player-display-name');
-        if (nickname && nameEl) {
-            nameEl.textContent = nickname;
-        }
-
-        const startBtn = document.getElementById('start-room2-btn');
-        if (startBtn) {
-            startBtn.addEventListener('click', () => {
-                window.location.href = 'sully.html';
-            });
-        }
-
-        const exitBtn = document.getElementById('exit-game-btn');
-        if (exitBtn) {
-            exitBtn.addEventListener('click', () => {
-                window.location.href = 'lobby.html';
-            });
-        }
-    });
-</script>
 </body>
 </html>
