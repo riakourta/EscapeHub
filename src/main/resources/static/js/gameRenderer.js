@@ -135,51 +135,7 @@ function drawRoomElements(isLit) {
     obstacles.forEach(obs => {
         if (!alarmTriggered && obs.hiddenBeforeAlarm) return;
 
-        if (obs.collected) {
-            ctx.save();
-            // Διακριτικό διακεκομμένο πλαίσιο για άδεια προθήκη
-            ctx.fillStyle = isLit ? 'rgba(52, 211, 153, 0.08)' : 'rgba(52, 211, 153, 0.03)';
-            ctx.strokeStyle = isLit ? 'rgba(110, 231, 183, 0.45)' : 'rgba(52, 211, 153, 0.15)';
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([5, 4]);
-            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
-            ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
-            ctx.setLineDash([]);
 
-            if (isLit) {
-                const cx = obs.x + obs.width / 2;
-                const cy = obs.y + obs.height / 2 - 7;
-
-                // Απαλός κύκλος badge
-                ctx.beginPath();
-                ctx.arc(cx, cy, 11, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(52, 211, 153, 0.18)';
-                ctx.fill();
-                ctx.strokeStyle = '#6ee7b7';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                // Smooth vector τικ (με στρογγυλεμένες άκρες)
-                ctx.beginPath();
-                ctx.moveTo(cx - 5, cy);
-                ctx.lineTo(cx - 1.5, cy + 3.5);
-                ctx.lineTo(cx + 5.5, cy - 3.5);
-                ctx.strokeStyle = '#a7f3d0';
-                ctx.lineWidth = 2;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.stroke();
-
-                // Αχνό όνομα εκθέματος από κάτω
-                ctx.fillStyle = 'rgba(167, 243, 208, 0.75)';
-                ctx.font = '10px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(obs.label, cx, obs.y + obs.height - 8);
-            }
-            ctx.restore();
-            return;
-
-        }
 
         if (isLit) {
             ctx.fillStyle = alarmTriggered ? 'rgba(180, 40, 40, 0.35)' : 'rgba(197, 160, 89, 0.3)';
@@ -294,7 +250,7 @@ function renderGame() {
         ctx.fillStyle = '#00d2ff';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('[E] Πάρε', nearby.x + nearby.width / 2, nearby.y - 8);
+        ctx.fillText('I Πληροφορίες', nearby.x + nearby.width / 2, nearby.y - 8);
     }
 
     // ΣΤΡΩΣΗ 4: Πραγματικοί συμπαίκτες και τοπικός παίκτης
@@ -311,11 +267,7 @@ let isIntroAutoWalking = true;
 initPlayerControls((state, moved, action, takenExhibit) => {
     if (isPanicSequenceRunning || isIntroAutoWalking) return;
 
-    if ((action === 'Collect' || action === 'ClickCollect') && takenExhibit) {
-        if (typeof gameSocket !== 'undefined') {
-            gameSocket.sendExhibitCollected(takenExhibit);
-        }
-    } else if (moved) {
+    if (moved) {
         if (typeof gameSocket !== 'undefined') {
             gameSocket.sendMove(state);
         }

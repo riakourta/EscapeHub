@@ -20,6 +20,8 @@ import java.util.Optional;
 public class ExhibitService {
 
     private static final String DEFAULT_EXHIBITS_RESOURCE = "missions/room1_exhibits.json";
+    private static final String ROOM2_EXHIBITS_RESOURCE = "missions/room2_exhibits.json";
+    private final Map<Integer, List<ExhibitInfoDto>> exhibitsByRoom = new LinkedHashMap<>();
     private static final double PLAYER_SIZE = 30;
     private static final double REACH = 25;
 
@@ -29,20 +31,20 @@ public class ExhibitService {
     @Autowired
     public ExhibitService() {
         this(DEFAULT_EXHIBITS_RESOURCE, new ObjectMapper());
+        loadExhibitsFromJson(2, ROOM2_EXHIBITS_RESOURCE, new ObjectMapper(), false);
     }
 
     public ExhibitService(String resourcePath, ObjectMapper objectMapper) {
-        loadExhibitsFromJson(resourcePath, objectMapper);
+        loadExhibitsFromJson(1, resourcePath, objectMapper, true);
     }
-
-    private void loadExhibitsFromJson(String resourcePath, ObjectMapper objectMapper) {
+    private void loadExhibitsFromJson(int roomId,String resourcePath, ObjectMapper objectMapper,  boolean registerInMapState) {
         ClassPathResource resource = new ClassPathResource(resourcePath);
         try (InputStream inputStream = resource.getInputStream()) {
-            List<ExhibitInfoDto> loaded = objectMapper.readValue(
-                    inputStream,
-                    new TypeReference<List<ExhibitInfoDto>>() {}
-            );
 
+            List<ExhibitInfoDto> loaded = objectMapper.readValue(
+                    inputStream, new TypeReference<List<ExhibitInfoDto>>() {}
+            );
+            List<ExhibitInfoDto> roomList = new java.util.ArrayList<>();
             for (ExhibitInfoDto info : loaded) {
                 ExhibitInfoDto normalized = new ExhibitInfoDto(
                         info.id(),
@@ -58,21 +60,25 @@ public class ExhibitService {
                         info.y(),
                         info.width(),
                         info.height(),
-                        info.clues() == null ? List.of() : List.copyOf(info.clues())
+                        info.clues() == null ? List.of() : List.copyOf(info.clues()),
+                        info.curatorNote()
                 );
+                roomList.add(normalized);
                 exhibitDetails.put(normalized.id(), normalized);
-
-                exhibits.put(normalized.id(), new ExhibitState(
-                        normalized.id(),
-                        normalized.label(),
-                        normalized.x(),
-                        normalized.y(),
-                        normalized.width(),
-                        normalized.height(),
-                        false,
-                        null
-                ));
+                if (registerInMapState) {
+                    exhibits.put(normalized.id(), new ExhibitState(
+                            normalized.id(),
+                            normalized.label(),
+                            normalized.x(),
+                            normalized.y(),
+                            normalized.width(),
+                            normalized.height(),
+                            false,
+                            null
+                    ));
+                }
             }
+            exhibitsByRoom.put(roomId, List.copyOf(roomList));
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Αποτυχία φόρτωσης εκθεμάτων από το αρχείο: " + resourcePath,
@@ -86,7 +92,11 @@ public class ExhibitService {
     }
 
     public synchronized List<ExhibitInfoDto> getAllExhibitDetails() {
-        return List.copyOf(exhibitDetails.values());
+        return getAllExhibitDetails(1);
+    }
+
+    public synchronized List<ExhibitInfoDto> getAllExhibitDetails(int roomId) {
+        return exhibitsByRoom.getOrDefault(roomId, List.of());
     }
 
     public synchronized Optional<ExhibitInfoDto> getExhibitDetailsById(String exhibitId) {
@@ -126,19 +136,8 @@ public class ExhibitService {
             );
         }
 
-        ExhibitState collected = new ExhibitState(
-                exhibit.id(),
-                exhibit.label(),
-                exhibit.x(),
-                exhibit.y(),
-                exhibit.width(),
-                exhibit.height(),
-                true,
-                player.id()
-        );
 
-        exhibits.put(exhibitId, collected);
-        return collected;
+        return exhibit;
     }
 
     private boolean isNearby(

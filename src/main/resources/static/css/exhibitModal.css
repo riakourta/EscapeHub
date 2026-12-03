@@ -240,3 +240,47 @@
 .exhibit-feedback.error {
     color: #f87171;
 }
+.exhibit-curator-note {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-left: 4px solid #f59e0b;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+}
+
+.exhibit-curator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.exhibit-curator-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #fbbf24;
+    letter-spacing: 0.3px;
+}
+
+.exhibit-curator-text {
+    margin: 0;
+    font-size: 0.92rem;
+    font-style: italic;
+    color: #fef3c7;
+    line-height: 1.5;
+    user-select: text;
+}
+
+.exhibit-btn-copy {
+    background: #b45309;
+    color: #ffffff;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+}
+
+.exhibit-btn-copy.copied {
+    background: #047857;
+}
