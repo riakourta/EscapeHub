@@ -19,11 +19,22 @@ public class InventoryController {
 
     private final InventoryService inventoryService;
     private final AuthService authService;
+    private final gr.ihu.escapehub.profile.repository.ProfileRepository profileRepository;
 
-    public InventoryController(InventoryService inventoryService, AuthService authService) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public InventoryController(
+            InventoryService inventoryService,
+            AuthService authService,
+            gr.ihu.escapehub.profile.repository.ProfileRepository profileRepository) {
         this.inventoryService = inventoryService;
         this.authService = authService;
+        this.profileRepository = profileRepository;
     }
+
+    public InventoryController(InventoryService inventoryService, AuthService authService) {
+        this(inventoryService, authService, null);
+    }
+
 
     private Long resolveUserId(User principalUser, String authHeader) {
         if (principalUser != null) {
@@ -38,6 +49,27 @@ public class InventoryController {
             }
         }
         return null;
+    }
+
+    private String resolveNickname(User principalUser, Long userId, String requestedNickname) {
+        if (profileRepository != null && userId != null) {
+            String profileNick = profileRepository.findAll().stream()
+                    .filter(p -> p.getUser() != null && userId.equals(p.getUser().getId()))
+                    .map(gr.ihu.escapehub.profile.entity.Profile::getNickname)
+                    .filter(n -> n != null && !n.isBlank())
+                    .findFirst()
+                    .orElse(null);
+            if (profileNick != null) {
+                return profileNick.trim();
+            }
+        }
+        if (principalUser != null && principalUser.getUsername() != null && !principalUser.getUsername().isBlank()) {
+            return principalUser.getUsername().trim();
+        }
+        if (requestedNickname != null && !requestedNickname.isBlank()) {
+            return requestedNickname.trim();
+        }
+        return "Παίκτης";
     }
 
     @GetMapping("/inventory")
@@ -67,6 +99,26 @@ public class InventoryController {
         }
     }
 
+    @PostMapping("/inventory/notes")
+    public ResponseEntity<?> addHandwrittenNote(
+            @AuthenticationPrincipal User user,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody gr.ihu.escapehub.inventory.dto.HandwrittenNoteRequestDto request) {
+        Long userId = resolveUserId(user, authHeader);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            String text = request != null ? request.text() : null;
+            String reqNick = request != null ? request.nickname() : null;
+            String authorNickname = resolveNickname(user, userId, reqNick);
+            List<InventoryItemDto> updated = inventoryService.addHandwrittenNote(userId, text, authorNickname);
+            return ResponseEntity.ok(updated);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @PostMapping("/inventory/share/{itemId}")
     public ResponseEntity<?> shareToJournal(
             @AuthenticationPrincipal User user,
@@ -77,7 +129,8 @@ public class InventoryController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         try {
-            InventoryService.ShareResult result = inventoryService.shareItem(userId, itemId);
+            String authorNickname = resolveNickname(user, userId, null);
+            InventoryService.ShareResult result = inventoryService.shareItem(userId, itemId, authorNickname);
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

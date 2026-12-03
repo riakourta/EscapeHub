@@ -84,4 +84,62 @@ class InventoryServiceTest {
         assertEquals(1, second.size());
         assertEquals("clue-140", second.get(0).targetId());
     }
+
+    @Test
+    void addHandwrittenNote_storesNotePerPlayerWithAuthorNickname() {
+        List<InventoryItemDto> player1Notes = inventoryService.addHandwrittenNote(1L, "1850", "Nikos");
+        List<InventoryItemDto> player2Notes = inventoryService.addHandwrittenNote(2L, "1820", "Maria");
+
+        assertEquals(1, player1Notes.size());
+        assertEquals("1850", player1Notes.get(0).title());
+        assertEquals("Nikos", player1Notes.get(0).authorNickname());
+        assertTrue(player1Notes.get(0).handwritten());
+        assertFalse(player1Notes.get(0).shared());
+
+        assertEquals(1, player2Notes.size());
+        assertEquals("1820", player2Notes.get(0).title());
+        assertEquals("Maria", player2Notes.get(0).authorNickname());
+    }
+
+    @Test
+    void addHandwrittenNote_rejectsBlankOrTooLongText() {
+        assertThrows(IllegalArgumentException.class,
+                () -> inventoryService.addHandwrittenNote(1L, "   ", "Nikos"));
+        assertThrows(IllegalArgumentException.class,
+                () -> inventoryService.addHandwrittenNote(1L, null, "Nikos"));
+
+        String tooLong = "α".repeat(301);
+        assertThrows(IllegalArgumentException.class,
+                () -> inventoryService.addHandwrittenNote(1L, tooLong, "Nikos"));
+    }
+
+    @Test
+    void shareItem_transfersHandwrittenNotesWithDistinctAuthorsForRoom2Puzzle() {
+        List<InventoryItemDto> p1Items = inventoryService.addHandwrittenNote(1L, "1850", "Nikos");
+        List<InventoryItemDto> p2Items = inventoryService.addHandwrittenNote(2L, "1820", "Maria");
+
+        String note1Id = p1Items.get(0).id();
+        String note2Id = p2Items.get(0).id();
+
+        InventoryService.ShareResult share1 = inventoryService.shareItem(1L, note1Id);
+        InventoryService.ShareResult share2 = inventoryService.shareItem(2L, note2Id);
+
+        assertTrue(share1.inventory().get(0).shared());
+        assertTrue(share2.inventory().get(0).shared());
+
+        List<JournalEntry> entries = journalService.getEntries();
+        assertEquals(2, entries.size());
+
+        JournalEntry first = entries.get(0);
+        assertEquals("HANDWRITTEN_NOTE", first.type());
+        assertEquals("Nikos", first.author());
+        assertTrue(first.message().contains("Nikos"));
+        assertTrue(first.message().contains("1850"));
+
+        JournalEntry second = entries.get(1);
+        assertEquals("HANDWRITTEN_NOTE", second.type());
+        assertEquals("Maria", second.author());
+        assertTrue(second.message().contains("Maria"));
+        assertTrue(second.message().contains("1820"));
+    }
 }
