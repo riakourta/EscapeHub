@@ -1,0 +1,19 @@
+{
+  "roomId": "2",
+  "nextRoom": "denon.html",
+  "puzzles": [
+    {
+      "id": "sully-denon-lock",
+      "title": "Κλειδαριά Πτέρυγας Denon",
+      "description": "Αποκρυπτογραφήστε τις γαλλικές σημειώσεις και καταχωρίστε χειρόγραφα στο Κοινό Ημερολόγιο τις χρονολογίες ανακάλυψης του Καθιστού Γραφέα (1850) και της Αφροδίτης της Μήλου (1820) από 2 διαφορετικούς παίκτες.",
+      "type": "JOURNAL_NOTES_MATCH",
+      "requiredKeywords": [
+        "1850",
+        "1820"
+      ],
+      "requireDistinctPlayers": true,
+      "isFinal": true,
+      "nextRoom": "denon.html"
+    }
+  ]
+}

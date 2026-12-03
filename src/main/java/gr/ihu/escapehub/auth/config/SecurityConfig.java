@@ -13,7 +13,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/**", "/static/**", "/js/**", "/css/**").permitAll()
+                        .requestMatchers("/api/auth/**", "/**", "/static/**", "/js/**", "/searchBar.css/**").permitAll()
                         .anyRequest().authenticated()
                 );
         return http.build();

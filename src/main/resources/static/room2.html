@@ -111,6 +111,14 @@
 </head>
 <body>
 <main class="room-container">
+    <div class="badge">ΔΩΜΑΤΙΟ 2 • ΝΕΑ ΖΩΝΗ</div>
+    <h1>Πτέρυγα Sully</h1>
+    <p class="subtitle">
+        Περάσατε επιτυχώς από την Πτέρυγα Richelieu! Η θύρα ασφαλείας άνοιξε και οδηγεί στις αρχαίες συλλογές της Πτέρυγας Sully.
+    </p>
+    <div class="player-card">
+        Καλώς ήρθες στο Δωμάτιο 2, <span id="player-display-name" class="player-name">Εξερευνητή</span>!
+    </div>
     <div class="actions">
         <button type="button" id="start-room2-btn" class="btn btn-primary">Συνέχεια (Έναρξη Δωματίου 2)</button>
         <button type="button" id="exit-game-btn" class="btn btn-secondary">Έξοδος από το παιχνίδι</button>
@@ -119,7 +127,9 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const nickname = localStorage.getItem('playerNickname') || localStorage.getItem('username');
+        const nickname = localStorage.getItem('playerNickname')
+            || localStorage.getItem('nickname')
+            || localStorage.getItem('username');
         const nameEl = document.getElementById('player-display-name');
         if (nickname && nameEl) {
             nameEl.textContent = nickname;

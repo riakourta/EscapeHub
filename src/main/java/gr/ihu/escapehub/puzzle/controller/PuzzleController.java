@@ -19,19 +19,33 @@ public class PuzzleController {
     }
 
     @GetMapping
-    public ResponseEntity getPuzzles() {
+    public ResponseEntity<?> getPuzzles(
+            @RequestParam(defaultValue = "1") int roomId
+    ) {
         return ResponseEntity.ok(Map.of(
-                "puzzles", puzzleService.getAllPuzzles(),
-                "doorUnlocked", puzzleService.isDoorUnlocked(),
-                "nextRoom", puzzleService.getNextRoom()
+                "roomId", roomId,
+                "puzzles", puzzleService.getAllPuzzles(roomId),
+                "doorUnlocked", puzzleService.isDoorUnlocked(roomId),
+                "nextRoom", puzzleService.getNextRoom(roomId)
         ));
+    }
+
+    @PostMapping("/evaluate")
+    public ResponseEntity<PuzzleSubmitResponseDto> evaluatePuzzles(
+            @RequestParam(defaultValue = "2") int roomId
+    ) {
+        return ResponseEntity.ok(puzzleService.evaluateRoom(roomId, null));
     }
 
     @PostMapping("/{puzzleId}/solve")
     public ResponseEntity<PuzzleSubmitResponseDto> solvePuzzle(
             @PathVariable String puzzleId,
-            @RequestBody PuzzleSubmitRequestDto request
+            @RequestParam(defaultValue = "1") int roomId,
+            @RequestBody(required = false) PuzzleSubmitRequestDto request
     ) {
+        if (roomId == 2) {
+            return ResponseEntity.ok(puzzleService.evaluateRoom(2, puzzleId));
+        }
         String answer = request != null ? request.answer() : "";
         return ResponseEntity.ok(puzzleService.submitAnswer(puzzleId, answer));
     }
