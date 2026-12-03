@@ -18,9 +18,12 @@
 
     function initExhibitSearchBar() {
         const slot = document.getElementById(SLOT_ID);
-        if (!slot) {
+
+        if (!slot || slot.dataset.exhibitSearchInitialized === 'true') {
             return;
         }
+
+        slot.dataset.exhibitSearchInitialized = 'true';
 
         // Καθαρίζουμε τυχόν προηγούμενο περιεχόμενο
         slot.innerHTML = '';
@@ -166,10 +169,44 @@
                 content.appendChild(title);
 
                 if (item.summary) {
+                    const fullText = String(item.summary).trim();
+                    const previewLimit = 450;
+                    const canExpand = fullText.length > previewLimit;
+
+                    let preview = fullText;
+
+                    if (canExpand) {
+                        const lastSpace = fullText.lastIndexOf(' ', previewLimit);
+                        const cutAt = lastSpace > previewLimit / 2
+                            ? lastSpace
+                            : previewLimit;
+
+                        preview = fullText.slice(0, cutAt).trimEnd() + '…';
+                    }
+
                     const summary = document.createElement('p');
                     summary.className = 'exhibit-search-card-summary';
-                    summary.textContent = item.summary;
+                    summary.textContent = preview;
                     content.appendChild(summary);
+
+                    if (canExpand) {
+                        const expandBtn = document.createElement('button');
+                        expandBtn.type = 'button';
+                        expandBtn.className = 'exhibit-search-expand-btn';
+                        expandBtn.textContent = 'Περισσότερα';
+                        expandBtn.setAttribute('aria-expanded', 'false');
+
+                        expandBtn.addEventListener('click', () => {
+                            const expanded =
+                                expandBtn.getAttribute('aria-expanded') === 'true';
+
+                            expandBtn.setAttribute('aria-expanded', String(!expanded));
+                            expandBtn.textContent = expanded ? 'Περισσότερα' : 'Λιγότερα';
+                            summary.textContent = expanded ? preview : fullText;
+                        });
+
+                        content.appendChild(expandBtn);
+                    }
                 }
 
                 const meta = document.createElement('div');
@@ -303,9 +340,7 @@
                 closeDropdown();
             }
         });
-    }
-
-    if (document.readyState === 'loading') {
+    } if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initExhibitSearchBar);
     } else {
         initExhibitSearchBar();
