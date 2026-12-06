@@ -288,64 +288,14 @@ function initPlayerControls(onMoveCallback) {
             'ArrowRight'
         ].includes(event.key);
 
-        const isCollect = event.key.toLowerCase() === 'e';
-
-        if (!isArrow && !isCollect) return;
+        if (!isArrow) return;
 
         event.preventDefault();
 
         if (controlsBlocked()) return;
 
-        if (isCollect) {
-            if (event.repeat) return;
-
-            const taken = collectNearbyExhibit();
-
-            if (taken) {
-                notify(true, 'Collect', taken);
-            }
-
-            return;
-        }
-
         const moved = movePlayer(event.key);
         notify(moved, event.key);
-    });
-
-    const canvasEl = document.getElementById('museumCanvas');
-
-    if (!canvasEl) return;
-
-    canvasEl.addEventListener('click', event => {
-        if (controlsBlocked()) return;
-
-        const rect = canvasEl.getBoundingClientRect();
-
-        if (rect.width === 0 || rect.height === 0) return;
-
-        const mx =
-            (event.clientX - rect.left) *
-            (canvasEl.width / rect.width);
-
-        const my =
-            (event.clientY - rect.top) *
-            (canvasEl.height / rect.height);
-
-        const nearby = getNearbyExhibit();
-
-        if (
-            nearby &&
-            mx >= nearby.x - 15 &&
-            mx <= nearby.x + nearby.width + 15 &&
-            my >= nearby.y - 15 &&
-            my <= nearby.y + nearby.height + 15
-        ) {
-            const taken = collectNearbyExhibit();
-
-            if (taken) {
-                notify(true, 'ClickCollect', taken);
-            }
-        }
     });
 }
 

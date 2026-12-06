@@ -1,0 +1,122 @@
+[
+  {
+    "id": "sully-scribe",
+    "label": "Καθιστός Γραφέας",
+    "name": "Ο Καθιστός Γραφέας (Le Scribe accroupi)",
+    "category": "Αιγυπτιακές Αρχαιότητες — Πτέρυγα Sully",
+    "artist": "Άγνωστος Αιγύπτιος Γλύπτης (Σακκάρα)",
+    "date": "περ. 2600–2350 π.Χ. (Ανακαλύφθηκε το 1850)",
+    "imageUrl": "/images/exhibits/seated_scribe.jpg",
+    "description": "Περίφημο γλυπτό από βαμμένο ασβεστόλιθο που απεικονίζει έναν Αιγύπτιο γραφέα σε στάση εργασίας. Επιγραφή επιμελητή: «Découvert à Saqqarah par Auguste Mariette en 1850 — Le Scribe veille sur les archives de Sully.»",
+    "securityNote": "Κλειδί Πτέρυγας Sully Α: Η χρονολογία ανακάλυψης του Γραφέα (1850) αποτελεί το πρώτο μέρος του κωδικού εξόδου.",
+    "x": 170,
+    "y": 120,
+    "width": 125,
+    "height": 65,
+    "clues": [
+      {
+        "clueId": "clue-sully-scribe",
+        "exhibitId": "sully-scribe",
+        "exhibitName": "Ο Καθιστός Γραφέας (Le Scribe accroupi)",
+        "title": "Επιγραφή Προθήκης: Le Scribe accroupi (1850)",
+        "text": "Découvert à Saqqarah en 1850 — Ο Καθιστός Γραφέας ανακαλύφθηκε το έτος 1850."
+      }
+    ]
+  },
+  {
+    "id": "sully-venus",
+    "label": "Αφροδίτη της Μήλου",
+    "name": "Αφροδίτη της Μήλου (Vénus de Milo)",
+    "category": "Ελληνικές Αρχαιότητες — Πτέρυγα Sully",
+    "artist": "Αλέξανδρος της Αντιόχειας",
+    "date": "περ. 150–125 π.Χ. (Ανακαλύφθηκε το 1820)",
+    "imageUrl": "/images/exhibits/venus_de_milo.jpg",
+    "description": "Εμβληματικό μαρμάρινο άγαλμα της ελληνιστικής περιόδου που βρέθηκε στο νησί της Μήλου. Επιγραφή επιμελητή: «La Déesse sans bras découverte sur l'île de Milos en 1820 ouvre la voie vers Denon.»",
+    "securityNote": "Κλειδί Πτέρυγας Sully Β: Η χρονολογία ανακάλυψης της θεάς (1820) αποτελεί το δεύτερο μέρος του κωδικού εξόδου.",
+    "x": 485,
+    "y": 120,
+    "width": 135,
+    "height": 65,
+    "clues": [
+      {
+        "clueId": "clue-sully-venus",
+        "exhibitId": "sully-venus",
+        "exhibitName": "Αφροδίτη της Μήλου (Vénus de Milo)",
+        "title": "Επιγραφή Προθήκης: Vénus de Milo (1820)",
+        "text": "La Déesse sans bras découverte en 1820 — Η Αφροδίτη της Μήλου ανακαλύφθηκε το έτος 1820."
+      }
+    ]
+  },
+  {
+    "id": "sully-sphinx",
+    "label": "Σφίγγα της Τάνιδος",
+    "name": "Μεγάλη Σφίγγα της Τάνιδος (Grand Sphinx de Tanis)",
+    "category": "Αιγυπτιακές Αρχαιότητες — Πτέρυγα Sully",
+    "artist": "Βασιλικά Εργαστήρια Παλαιού Βασιλείου",
+    "date": "περ. 2600 π.Χ. (Μεταφορά στο Λούβρο: 1826)",
+    "imageUrl": "/images/exhibits/great_sphinx_tanis.jpg",
+    "description": "Μνημειακή σφίγγα από ροζ γρανίτη που φυλάσσει την κρύπτη της Πτέρυγας Sully. Επιγραφή επιμελητή: «Gardien de granit rose entré au Louvre en 1826 — Ce gardien ne détient aucun chiffre de sortie.»",
+    "securityNote": "Ανεξάρτητο έκθεμα φρουράς — δεν περιέχει χρονολογία ξεκλειδώματος.",
+    "x": 330,
+    "y": 265,
+    "width": 135,
+    "height": 65,
+    "clues": [
+      {
+        "clueId": "clue-sully-sphinx",
+        "exhibitId": "sully-sphinx",
+        "exhibitName": "Μεγάλη Σφίγγα της Τάνιδος",
+        "title": "Παρατήρηση: Gardien de granit rose",
+        "text": "Ce gardien ne détient aucun chiffre de sortie — Η Σφίγγα φυλάσσει μόνο την αίθουσα."
+      }
+    ]
+  },
+  {
+    "id": "sully-ramses",
+    "label": "Άγαλμα Ραμσή Β'",
+    "name": "Κολοσσός του Ραμσή Β' (Statue de Ramsès II)",
+    "category": "Αιγυπτιακές Αρχαιότητες — Πτέρυγα Sully",
+    "artist": "Βασιλικοί Γλύπτες της 19ης Δυναστείας",
+    "date": "περ. 1279–1213 π.Χ.",
+    "imageUrl": "/images/exhibits/ramses_ii.jpg",
+    "description": "Καθιστό βασιλικό άγαλμα του Φαραώ Ραμσή Β' από γρανίτη. Επιγραφή επιμελητή: «Pharaon de la XIXe dynastie — Seuls le Scribe et la Déesse détiennent les dates de la porte.»",
+    "securityNote": "Η επιγραφή υποδεικνύει τον Γραφέα και τη Θεά χωρίς χέρια.",
+    "x": 170,
+    "y": 420,
+    "width": 125,
+    "height": 65,
+    "clues": [
+      {
+        "clueId": "clue-sully-ramses",
+        "exhibitId": "sully-ramses",
+        "exhibitName": "Κολοσσός του Ραμσή Β'",
+        "title": "Υπόδειξη Επιμελητή: Le Scribe et la Déesse",
+        "text": "Seuls le Scribe et la Déesse détiennent les dates de la porte — Αναζητήστε τον Γραφέα και τη Θεά."
+      }
+    ]
+  },
+  {
+    "id": "sully-medieval",
+    "label": "Μεσαιωνικό Λούβρο",
+    "name": "Θεμέλια Μεσαιωνικού Λούβρου (Louvre Médiéval)",
+    "category": "Ιστορία του Ανακτόρου — Πτέρυγα Sully",
+    "artist": "Αρχιτέκτονες του Φιλίππου Αυγούστου",
+    "date": "1190 μ.Χ. (Ανασκαφές: 1984)",
+    "imageUrl": "/images/exhibits/medieval_louvre.jpg",
+    "description": "Τα αυθεντικά πέτρινα τείχη και η τάφρος του φρουρίου του 12ου αιώνα κάτω από την αυλή Cour Carrée. Επιγραφή επιμελητή: «Forteresse édifiée en 1190 par Philippe Auguste — Passage fermé vers les archives royales.»",
+    "securityNote": "Ιστορικό έκθεμα αρχιτεκτονικής — δεν συνδέεται με τον κωδικό της θύρας Denon.",
+    "x": 485,
+    "y": 420,
+    "width": 135,
+    "height": 65,
+    "clues": [
+      {
+        "clueId": "clue-sully-medieval",
+        "exhibitId": "sully-medieval",
+        "exhibitName": "Θεμέλια Μεσαιωνικού Λούβρου",
+        "title": "Παρατήρηση: Forteresse de 1190",
+        "text": "Forteresse édifiée en 1190 — Αρχαίο φρούριο του Λούβρου, εκτός κωδικού εξόδου."
+      }
+    ]
+  }
+]
