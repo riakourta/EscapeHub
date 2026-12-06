@@ -277,26 +277,14 @@ function renderGame() {
     ctx.fillRect(0, 0, width, height);
     ctx.restore();
 
-    // ΣΤΡΩΣΗ 3: Πλάκες 2-Player Γρίφου & Ένδειξη [E] πάνω από κοντινό έκθεμα
-    if (roomConfig.coOpPuzzle) {
-        roomConfig.coOpPuzzle.plates.forEach(plate => {
-            const isLitPlate = plate.active || roomConfig.coOpPuzzle.solved;
-            ctx.fillStyle = isLitPlate ? 'rgba(0, 255, 136, 0.35)' : 'rgba(255, 180, 0, 0.18)';
-            ctx.fillRect(plate.x, plate.y, plate.width, plate.height);
-            ctx.strokeStyle = isLitPlate ? '#00ff88' : '#ffb400';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(plate.x, plate.y, plate.width, plate.height);
-        });
-    }
-
+    // ΣΤΡΩΣΗ 3: Ένδειξη [I] Πληροφορίες πάνω από κοντινό έκθεμα
     const nearby = typeof getNearbyExhibit === 'function' ? getNearbyExhibit() : null;
     if (nearby && roomConfig.alarmTriggered) {
         ctx.fillStyle = '#00d2ff';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('[E] Πάρε', nearby.x + nearby.width / 2, nearby.y - 8);
+        ctx.fillText('[I] Πληροφορίες', nearby.x + nearby.width / 2, nearby.y - 8);
     }
-
     // ΣΤΡΩΣΗ 4: Πραγματικοί συμπαίκτες και τοπικός παίκτης
     for (const player of networkPlayers.values()) {
         drawNetworkPlayer(player);
@@ -308,14 +296,10 @@ function renderGame() {
 let isIntroAutoWalking = true;
 
 // Αρχικοποίηση χειρισμού, intro & πρώτου render
-initPlayerControls((state, moved, action, takenExhibit) => {
+initPlayerControls((state, moved) => {
     if (isPanicSequenceRunning || isIntroAutoWalking) return;
 
-    if ((action === 'Collect' || action === 'ClickCollect') && takenExhibit) {
-        if (typeof gameSocket !== 'undefined') {
-            gameSocket.sendExhibitCollected(takenExhibit);
-        }
-    } else if (moved) {
+    if (moved) {
         if (typeof gameSocket !== 'undefined') {
             gameSocket.sendMove(state);
         }

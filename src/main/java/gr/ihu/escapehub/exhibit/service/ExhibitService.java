@@ -20,11 +20,15 @@ import java.util.Optional;
 public class ExhibitService {
 
     private static final String DEFAULT_EXHIBITS_RESOURCE = "missions/room1_exhibits.json";
+    private static final String ROOM2_EXHIBITS_RESOURCE = "missions/room2_exhibits.json";
     private static final double PLAYER_SIZE = 30;
     private static final double REACH = 25;
 
     private final Map<String, ExhibitState> exhibits = new LinkedHashMap<>();
     private final Map<String, ExhibitInfoDto> exhibitDetails = new LinkedHashMap<>();
+
+    private final Map<String, ExhibitState> room2Exhibits = new LinkedHashMap<>();
+    private final Map<String, ExhibitInfoDto> room2ExhibitDetails = new LinkedHashMap<>();
 
     @Autowired
     public ExhibitService() {
@@ -32,10 +36,19 @@ public class ExhibitService {
     }
 
     public ExhibitService(String resourcePath, ObjectMapper objectMapper) {
-        loadExhibitsFromJson(resourcePath, objectMapper);
+        loadExhibitsFromJson(resourcePath, objectMapper, exhibits, exhibitDetails);
+        ClassPathResource room2Resource = new ClassPathResource(ROOM2_EXHIBITS_RESOURCE);
+        if (room2Resource.exists()) {
+            loadExhibitsFromJson(ROOM2_EXHIBITS_RESOURCE, objectMapper, room2Exhibits, room2ExhibitDetails);
+        }
     }
 
-    private void loadExhibitsFromJson(String resourcePath, ObjectMapper objectMapper) {
+    private void loadExhibitsFromJson(
+            String resourcePath,
+            ObjectMapper objectMapper,
+            Map<String, ExhibitState> targetStates,
+            Map<String, ExhibitInfoDto> targetDetails
+    ) {
         ClassPathResource resource = new ClassPathResource(resourcePath);
         try (InputStream inputStream = resource.getInputStream()) {
             List<ExhibitInfoDto> loaded = objectMapper.readValue(
@@ -60,9 +73,9 @@ public class ExhibitService {
                         info.height(),
                         info.clues() == null ? List.of() : List.copyOf(info.clues())
                 );
-                exhibitDetails.put(normalized.id(), normalized);
+                targetDetails.put(normalized.id(), normalized);
 
-                exhibits.put(normalized.id(), new ExhibitState(
+                targetStates.put(normalized.id(), new ExhibitState(
                         normalized.id(),
                         normalized.label(),
                         normalized.x(),
@@ -85,13 +98,41 @@ public class ExhibitService {
         return List.copyOf(exhibits.values());
     }
 
+    public synchronized List<ExhibitState> getExhibits(int roomId) {
+        if (roomId == 2) {
+            return List.copyOf(room2Exhibits.values());
+        }
+        return getExhibits();
+    }
+
     public synchronized List<ExhibitInfoDto> getAllExhibitDetails() {
         return List.copyOf(exhibitDetails.values());
+    }
+
+    public synchronized List<ExhibitInfoDto> getAllExhibitDetails(int roomId) {
+        if (roomId == 2) {
+            return List.copyOf(room2ExhibitDetails.values());
+        }
+        return getAllExhibitDetails();
     }
 
     public synchronized Optional<ExhibitInfoDto> getExhibitDetailsById(String exhibitId) {
         if (exhibitId == null) {
             return Optional.empty();
+        }
+        ExhibitInfoDto found = exhibitDetails.get(exhibitId);
+        if (found != null) {
+            return Optional.of(found);
+        }
+        return Optional.ofNullable(room2ExhibitDetails.get(exhibitId));
+    }
+
+    public synchronized Optional<ExhibitInfoDto> getExhibitDetailsById(int roomId, String exhibitId) {
+        if (exhibitId == null) {
+            return Optional.empty();
+        }
+        if (roomId == 2) {
+            return Optional.ofNullable(room2ExhibitDetails.get(exhibitId));
         }
         return Optional.ofNullable(exhibitDetails.get(exhibitId));
     }

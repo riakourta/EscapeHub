@@ -242,8 +242,6 @@
 </div>
 
 <div class="legend-bar" style="margin-top: 10px; font-size: 0.82rem; color: #777; display: flex; gap: 18px;">
-    <span><b style="color:#00d2ff">●</b> Εσύ</span>
-    <span><b style="color:#ff9900">●</b> Συμπαίκτης</span>
     <span><b style="color:#e6c36a">[I]</b> Πληροφορίες Εκθέματος</span>
     <span><b style="color:#ff4444">▮</b> Κλειδωμένη Θύρα Denon</span>
 </div>
@@ -346,6 +344,10 @@
     // Δεν υπάρχει intro cutscene στην Πτέρυγα Sully -> ενεργοποίηση κίνησης αμέσως
     if (typeof isIntroAutoWalking !== 'undefined') {
         isIntroAutoWalking = false;
+    }
+
+    if (typeof renderGame === 'function') {
+        renderGame();
     }
 
     // Βοηθητική συνάρτηση ανίχνευσης εγγύτητας στην πόρτα Denon (για το puzzleUi.js)
