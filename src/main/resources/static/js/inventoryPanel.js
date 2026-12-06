@@ -147,37 +147,43 @@
             return;
         }
 
-        if (item.handwritten) {
-            li.classList.add('inventory-item--note');
-            const tagEl = document.createElement('span');
-            tagEl.className = 'inventory-note-badge';
-            tagEl.textContent = '📝 Χειρόγραφη';
-            li.appendChild(tagEl);
-        }
-
         for (const item of safeItems) {
             const li = document.createElement('li');
             li.className = 'inventory-item';
 
+            const contentEl = document.createElement('div');
+            contentEl.className = 'inventory-item-content';
+
+            if (item.handwritten){
+                li.classList.add('inventory-item--note');
+                const tagEl = document.createElement('span');
+                tagEl.className = 'inventory-note-badge';
+                tagEl.textContent = '📝 Χειρόγραφη';
+                contentEl.appendChild(tagEl);
+            }
+
             const titleEl = document.createElement('div');
             titleEl.className = 'inventory-item-title';
             titleEl.textContent = item.title || item.id;
-            li.appendChild(titleEl);
+            contentEl.appendChild(titleEl);
 
             if (item.description) {
                 const descEl = document.createElement('div');
                 descEl.className = 'inventory-item-desc';
                 descEl.textContent = item.description;
-                li.appendChild(descEl);
+                contentEl.appendChild(descEl);
             }
+
+            li.appendChild(contentEl);
 
             const shareBtn = document.createElement('button');
             shareBtn.type = 'button';
             shareBtn.className = 'inventory-share-btn';
             shareBtn.disabled = Boolean(item.shared);
+            shareBtn.title = 'Μεταφορά στο Κοινό Ημερολόγιο';
             shareBtn.textContent = item.shared
                 ? 'Κοινοποιήθηκε ✓'
-                : 'Κοινοποίηση στο Κοινό Ημερολόγιο';
+                : 'Κοινοποίηση';
 
             if (!item.shared) {
                 shareBtn.addEventListener('click', async () => {
@@ -199,10 +205,10 @@
                     }
                 });
             }
-
             li.appendChild(shareBtn);
             listEl.appendChild(li);
         }
+        listEl.scrollTop = listEl.scrollHeight;
     }
 
     async function refresh() {
