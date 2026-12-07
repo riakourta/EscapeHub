@@ -23,6 +23,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class MovementHandler extends TextWebSocketHandler {
@@ -43,7 +46,7 @@ public class MovementHandler extends TextWebSocketHandler {
 
     private final Map<String, WebSocketSession> sessions =
             new LinkedHashMap<>();
-
+    private final ScheduledExecutorService disconnectScheduler = Executors.newSingleThreadScheduledExecutor();
     private final Map<String, String> playerIds =
             new LinkedHashMap<>();
     public MovementHandler(
@@ -322,7 +325,6 @@ public class MovementHandler extends TextWebSocketHandler {
             sendSafely(peer, response);
         }
     }
-
     @Override
     public synchronized void afterConnectionClosed(
             WebSocketSession session,
@@ -335,17 +337,26 @@ public class MovementHandler extends TextWebSocketHandler {
             state.removePlayer(playerId);
             updatePuzzle();
             broadcastSnapshot();
-            GameStateManager.LeaveResult leaveResult = gameStateManager.removePlayer(playerId);
-            if (leaveResult.outcome() == GameStateManager.PlayerLeaveOutcome.GAME_STOPPED) {
-                Map<String, Object> abortMsg = Map.of(
-                        "type", "GAME_ABORTED",
-                        "remainingPlayers", leaveResult.remainingPlayers(),
-                        "reason", leaveResult.message()
-                );
-                for (WebSocketSession peer : List.copyOf(sessions.values())) {
-                    sendSafely(peer, abortMsg);
+
+            // Δίνουμε 6 δευτερόλεπτα περιθώριο για μετάβαση από museum.html -> room2.html -> sully.html
+            disconnectScheduler.schedule(() -> {
+                synchronized (MovementHandler.this) {
+                    if (playerIds.containsValue(playerId)) {
+                        return;
+                    }
+                    GameStateManager.LeaveResult leaveResult = gameStateManager.removePlayer(playerId);
+                    if (leaveResult.outcome() == GameStateManager.PlayerLeaveOutcome.GAME_STOPPED) {
+                        Map<String, Object> abortMsg = Map.of(
+                                "type", "GAME_ABORTED",
+                                "remainingPlayers", leaveResult.remainingPlayers(),
+                                "reason", leaveResult.message()
+                        );
+                        for (WebSocketSession peer : List.copyOf(sessions.values())) {
+                            sendSafely(peer, abortMsg);
+                        }
+                    }
                 }
-            }
+            }, 6, TimeUnit.SECONDS);
         }
     }
 

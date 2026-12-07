@@ -79,7 +79,9 @@ public class MissionService {
             return List.of();
         }
 
-        if (roomId == 2 && journalService != null) {
+        if (roomId == 1 && journalService != null) {
+            evaluateRoom1Missions(roomMap);
+        } else if (roomId == 2 && journalService != null) {
             evaluateRoom2Missions(roomMap);
         }
 
@@ -87,6 +89,51 @@ public class MissionService {
                 .sorted(Comparator.comparingInt(MissionDto::getOrder))
                 .map(MissionDto::copy)
                 .toList();
+    }
+    private void evaluateRoom1Missions(Map<String, MissionDto> roomMap) {
+        List<JournalEntry> entries = journalService.getEntries();
+        if (entries == null || entries.isEmpty()) {
+            return;
+        }
+
+        boolean has1722 = false;
+        boolean has160 = false;
+        Set<String> authors1722 = new HashSet<>();
+        Set<String> authors160 = new HashSet<>();
+
+        for (JournalEntry entry : entries) {
+            if (entry == null) continue;
+            String text = buildEntryText(entry)
+                    .replaceFirst("^📝\\s*\\[[^\\]]+\\]:\\s*", "")
+                    .toLowerCase();
+            String author = extractAuthor(entry);
+
+            if (text.contains("1722")) {
+                has1722 = true;
+                if (author != null) authors1722.add(author);
+            }
+            if (text.contains("140.64") || text.contains("140")) {
+                has160 = true;
+                if (author != null) authors160.add(author);
+            }
+        }
+
+        boolean dualPlayerConfirmed = hasTwoDistinctAuthors(authors1722, authors160);
+
+        MissionDto m1 = roomMap.get("mission-1-time");
+        if (m1 != null && has1722) {
+            synchronized (m1) { m1.setCompleted(true); }
+        }
+
+        MissionDto m2 = roomMap.get("mission-2-weight");
+        if (m2 != null && has160) {
+            synchronized (m2) { m2.setCompleted(true); }
+        }
+
+        MissionDto m3 = roomMap.get("mission-3-sync");
+        if (m3 != null && dualPlayerConfirmed) {
+            synchronized (m3) { m3.setCompleted(true); }
+        }
     }
 
     private void evaluateRoom2Missions(Map<String, MissionDto> roomMap) {

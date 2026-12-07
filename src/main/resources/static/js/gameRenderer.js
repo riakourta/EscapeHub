@@ -38,7 +38,7 @@ function playAlarmEffects(targetExhibit) {
     if (gameWrapper) gameWrapper.classList.add('panic-shake');
     if (darknessOverlay) darknessOverlay.classList.add('alarm-active');
     if (hudText) {
-        hudText.innerHTML = '🚨 <b style="color:#ff3333">ΣΥΝΑΓΕΡΜΟΣ!</b> | Κεντρική Αίθουσα Richelieu Wing | Δραπετεύστε από την Πτέρυγα Sully!';
+            hudText.innerHTML = '🔦 <b>Πτέρυγα Richelieu (Δωμάτιο 1)</b> | Πλησιάστε τα εκθέματα (⬆️ ⬇️ ⬅️ ➡️) &amp; πατήστε <b>I</b> για Πληροφορίες | Έξοδος: <b>Προς Πτέρυγα Sully</b>';
     }
 
     let flashes = 0;

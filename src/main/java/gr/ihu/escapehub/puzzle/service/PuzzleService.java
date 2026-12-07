@@ -108,8 +108,8 @@ public class PuzzleService {
         }
 
         List<JournalEntry> entries = journalService.getEntries();
-        Set<String> distinctAuthors = new HashSet<>();
         boolean requiresDifferentPlayers = false;
+        List<Set<String>> authorsPerPuzzle = new ArrayList<>();
 
         for (PuzzleConfigDto puzzle : config.puzzles()) {
             if (Boolean.TRUE.equals(puzzle.requiresDifferentPlayers())) {
@@ -119,27 +119,37 @@ public class PuzzleService {
             Set<String> accepted = new HashSet<>();
             if (puzzle.acceptedSolutions() != null) {
                 for (String sol : puzzle.acceptedSolutions()) {
-                    accepted.add(sol.trim().toLowerCase());
+                    accepted.add(sol.trim().toLowerCase(Locale.ROOT));
                 }
             }
 
-            JournalEntry matchingEntry = entries.stream()
-                    .filter(e -> e.targetId() != null && accepted.contains(e.targetId().trim().toLowerCase()))
-                    .findFirst()
-                    .orElse(null);
+            Set<String> matchingAuthors = new HashSet<>();
+            for (JournalEntry entry : entries) {
+                String target = entry.targetId() != null ? entry.targetId().trim().toLowerCase(Locale.ROOT) : "";
+                String msg = entry.message() != null ? entry.message().toLowerCase(Locale.ROOT) : "";
+                String cleanMsg = msg.replaceFirst("^📝\\s*\\[[^\\]]+\\]:\\s*", "");
 
-            boolean stepSolved = matchingEntry != null;
-            solvedById.put(puzzle.id(), stepSolved);
+                boolean matches = accepted.contains(target)
+                        || accepted.stream().anyMatch(sol -> !sol.isEmpty() && cleanMsg.contains(sol));
 
-            if (stepSolved && matchingEntry.author() != null && !matchingEntry.author().isBlank()) {
-                distinctAuthors.add(matchingEntry.author().trim().toLowerCase());
+                if (matches) {
+                    String author = (entry.author() != null && !entry.author().isBlank())
+                            ? entry.author().trim().toLowerCase(Locale.ROOT)
+                            : "anonymous";
+                    matchingAuthors.add(author);
+                }
             }
+
+            boolean stepSolved = !matchingAuthors.isEmpty();
+            solvedById.put(puzzle.id(), stepSolved);
+            authorsPerPuzzle.add(matchingAuthors);
         }
 
         boolean allSolved = config.puzzles().stream()
                 .allMatch(p -> Boolean.TRUE.equals(solvedById.get(p.id())));
 
-        boolean distinctPlayersOk = !requiresDifferentPlayers || distinctAuthors.size() >= config.puzzles().size();
+        boolean distinctPlayersOk = !requiresDifferentPlayers
+                || canAssignDistinctAuthors(authorsPerPuzzle, 0, new HashSet<>());
 
         if (allSolved && distinctPlayersOk && !doorUnlocked) {
             doorUnlocked = true;

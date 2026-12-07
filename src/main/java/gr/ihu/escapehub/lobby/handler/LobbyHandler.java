@@ -18,6 +18,9 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class LobbyHandler extends TextWebSocketHandler {
@@ -30,6 +33,7 @@ public class LobbyHandler extends TextWebSocketHandler {
     private final GameStateManager gameStateManager;
     private final int minPlayers;
     private final int maxPlayers;
+    private final ScheduledExecutorService disconnectScheduler = Executors.newSingleThreadScheduledExecutor();
 
     public LobbyHandler(
             ObjectMapper objectMapper,
@@ -155,14 +159,22 @@ public class LobbyHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
         String removedPlayer = players.remove(session);
-        if (removedPlayer != null) {
-            GameStateManager.LeaveResult result = gameStateManager.removePlayer(removedPlayer);
-            if (result.outcome() == GameStateManager.PlayerLeaveOutcome.GAME_STOPPED) {
-                broadcastMessage(buildStateDto(MessageType.GAME_ABORTED, result.message()));
-            } else {
-                broadcastMessage(buildStateDto(MessageType.LOBBY_UPDATE, null));
-            }
+        if (removedPlayer == null || removedPlayer.isBlank()) {
+            return;
         }
+
+        // Δίνουμε 6 δευτερόλεπτα περιθώριο για μετάβαση σε επόμενο δωμάτιο (π.χ. museum.html -> sully.html)
+        disconnectScheduler.schedule(() -> {
+            try {
+                boolean reconnected = players.values().stream()
+                        .anyMatch(p -> p.equalsIgnoreCase(removedPlayer));
+                if (!reconnected) {
+                    handlePlayerExitInGame(removedPlayer);
+                }
+            } catch (IOException e) {
+                logger.warn("Σφάλμα κατά τον έλεγχο αποσύνδεσης παίκτη {}", removedPlayer, e);
+            }
+        }, 6, TimeUnit.SECONDS);
     }
 
     private LobbyStateResponseDto buildStateDto(MessageType type, String reason) {
