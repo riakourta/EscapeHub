@@ -2,14 +2,9 @@ const gameSocket = (() => {
     let ws = null;
 
     function logToJournal(message) {
-        const list = document.getElementById('journal-list');
-
-        if (!list) return;
-
-        const li = document.createElement('li');
-        li.textContent = message;
-        list.appendChild(li);
-        list.scrollTop = list.scrollHeight;
+        if (window.SharedJournal && typeof window.SharedJournal.appendMessage === 'function') {
+            window.SharedJournal.appendMessage(message);
+        }
     }
 
     function updateTeamCollection() {
@@ -103,20 +98,9 @@ const gameSocket = (() => {
     }
 
     function applyJournalState(entries) {
-        if (!Array.isArray(entries)) return;
-
-        const list = document.getElementById('journal-list');
-
-        if (!list) return;
-
-        const items = entries.map(entry => {
-            const li = document.createElement('li');
-            li.textContent = entry.message;
-            return li;
-        });
-
-        list.replaceChildren(...items);
-        list.scrollTop = list.scrollHeight;
+        if (window.SharedJournal && typeof window.SharedJournal.render === 'function') {
+            window.SharedJournal.render(entries);
+        }
     }
 
     function refreshGame() {

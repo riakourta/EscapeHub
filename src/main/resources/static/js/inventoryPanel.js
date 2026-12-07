@@ -15,12 +15,23 @@
             || '';
     }
 
+    function getPlayerColor() {
+        const colorKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.AVATAR_COLOR)
+            ? API_CONFIG.STORAGE_KEYS.AVATAR_COLOR
+            : 'avatarColor';
+        const raw = localStorage.getItem(colorKey) || localStorage.getItem('avatarColor') || '#38bdf8';
+        if (typeof PlayerColors !== 'undefined' && typeof PlayerColors.toHex === 'function') {
+            return PlayerColors.toHex(raw);
+        }
+        return raw;
+    }
+
     function getAuthHeaders() {
         const tokenKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.TOKEN)
             ? API_CONFIG.STORAGE_KEYS.TOKEN
             : 'jwtToken';
         const token = localStorage.getItem(tokenKey);
-        const headers = { 'Content-Type': 'application/json' };
+        const headers = { 'Content-Type': 'application/json', 'X-Player-Color': getPlayerColor()};
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
         }
@@ -45,18 +56,25 @@
         return data;
     }
 
-    function updateSharedJournalUI(entries) {
-        if (!Array.isArray(entries)) return;
-        const list = document.getElementById('journal-list');
-        if (!list) return;
-
-        const nodes = entries.map(entry => {
-            const li = document.createElement('li');
-            li.textContent = entry.message;
-            return li;
-        });
-        list.replaceChildren(...nodes);
-        list.scrollTop = list.scrollHeight;
+    function resolveAuthorHexColor(entry) {
+        let raw = entry && entry.color ? entry.color : '';
+        if (!raw && entry && entry.author) {
+            if (typeof playerState !== 'undefined' && playerState.nickname === entry.author && playerState.color) {
+                raw = playerState.color;
+            } else if (typeof networkPlayers !== 'undefined') {
+                for (const p of networkPlayers.values()) {
+                    if (p && p.nickname === entry.author && p.color) {
+                        raw = p.color;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!raw) raw = '#38bdf8';
+        if (typeof PlayerColors !== 'undefined' && typeof PlayerColors.toHex === 'function') {
+            return PlayerColors.toHex(raw);
+        }
+        return raw;
     }
 
     function ensurePanelMounted() {
@@ -197,7 +215,7 @@
                             renderItems(result.inventory);
                         }
                         if (result && Array.isArray(result.entries)) {
-                            updateSharedJournalUI(result.entries);
+                            window.SharedJournal?.render(result.entries);
                         }
                     } catch (err) {
                         console.error('Αποτυχία μεταφοράς στο Κοινό Ημερολόγιο:', err);
@@ -228,7 +246,7 @@
             const data = await apiRequest('/api/journal', 'GET');
             const entries = Array.isArray(data) ? data : (data && data.entries);
             if (Array.isArray(entries)) {
-                updateSharedJournalUI(entries);
+                window.SharedJournal?.render(entries);
             }
         } catch (err) {
             // Αγνοούμε προσωρινά σφάλματα δικτύου
@@ -244,7 +262,7 @@
     async function addToJournal(item) {
         const result = await apiRequest('/api/journal/add', 'POST', item);
         if (result && Array.isArray(result.entries)) {
-            updateSharedJournalUI(result.entries);
+            window.SharedJournal?.render(result.entries);
         }
         return result;
     }
@@ -254,14 +272,6 @@
         addToJournal,
         refresh
     };
-
-    window.addEventListener('ws:message', (event) => {
-        const msg = event.detail;
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'journal_state' && Array.isArray(msg.entries)) {
-            updateSharedJournalUI(msg.entries);
-        }
-    });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {

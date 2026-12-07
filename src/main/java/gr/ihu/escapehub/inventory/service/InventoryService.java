@@ -95,11 +95,13 @@ public class InventoryService {
         }
     }
 
-    public ShareResult shareItem(Long userId, String itemId) {
-        return shareItem(userId, itemId, null);
+    public ShareResult shareItem(Long userId, String itemId) {return shareItem(userId, itemId, null, null);}
+
+    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname){
+        return shareItem(userId, itemId, fallbackAuthorNickname, null);
     }
 
-    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname) {
+    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname, String fallbackAuthorColor) {
         if (itemId == null || itemId.isBlank()) {
             throw new IllegalArgumentException("Το itemId είναι υποχρεωτικό.");
         }
@@ -131,7 +133,8 @@ public class InventoryService {
             journalEntries = journalService.recordHandwrittenNote(
                     sharedItem.id(),
                     sharedItem.title(),
-                    author
+                    author,
+                    fallbackAuthorColor
             );
         } else {
             journalEntries = journalService.recordClue(
@@ -158,6 +161,10 @@ public class InventoryService {
 
         publishJournalUpdate(journalEntries);
         return journalEntries;
+    }
+
+    public List<JournalEntry> getJournalEntries() {
+        return journalService.getEntries();
     }
 
     private void validateItem(InventoryItemDto item) {

@@ -92,67 +92,23 @@
             padding-right: 2px;
         }
 
-        .sidebar::-webkit-scrollbar,
-        .journal-panel::-webkit-scrollbar {
+        .sidebar::-webkit-scrollbar{
             width: 6px;
         }
 
-        .sidebar::-webkit-scrollbar-thumb,
-        .journal-panel::-webkit-scrollbar-thumb {
+        .sidebar::-webkit-scrollbar-thumb {
             background: #2a2a3d;
             border-radius: 3px;
         }
 
-        .journal-panel {
-            background: #0d0d14;
-            border: 1px solid #262638;
-            border-radius: 6px;
-            padding: 12px;
-            min-height: 150px;
-            max-height: 190px;
-            overflow-y: auto;
-            flex-shrink: 0;
-        }
-
-        .journal-panel h2 {
-            font-size: 0.95rem;
-            color: #e6c36a;
-            margin-bottom: 8px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #1f1f2e;
-        }
-
-        #journal-list {
-            list-style: none;
+        #inventory-slot {
+            flex: 1 1 0;
+            min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            font-size: 0.85rem;
         }
 
-        #journal-list li {
-            background: #151522;
-            padding: 7px 9px;
-            border-left: 3px solid #00d2ff;
-            border-radius: 3px;
-            animation: fadeInEntry 0.3s ease;
-        }
-
-        @keyframes fadeInEntry {
-            from {
-                opacity: 0;
-                transform: translateX(8px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        #inventory-slot,
-        #translator-slot {
-            flex-shrink: 0;
-        }
+        #translator-slot { flex-shrink: 0; }
 
         /* Styling για το Abort Modal (gameChatAndExit.js όταν μείνουν ≤ 2 παίκτες) */
         .alarm-icon {
@@ -205,6 +161,7 @@
     <link rel="stylesheet" href="css/puzzleUi.css">
     <link rel="stylesheet" href="css/missionsHud.css">
     <link rel="stylesheet" href="css/curatorTranslator.css">
+    <link rel="stylesheet" href="css/sharedJournal.css">
 </head>
 
 <body data-room-id="2">
@@ -239,7 +196,6 @@
         <div id="inventory-slot"></div>
 
         <div id="chat-container" style="display: none;"></div>
-        <div style="height: 230px; flex-shrink: 0;"></div>
     </aside>
 </div>
 
@@ -253,6 +209,7 @@
 <!-- Κοινά scripts παιχνιδιού -->
 <script src="apiClient.js"></script>
 <script src="js/playerMovement.js"></script>
+<script src="js/sharedJournal.js"></script>
 <script src="js/gameSocket.js"></script>
 <script src="js/gameRenderer.js"></script>
 

@@ -5,9 +5,14 @@ public record JournalEntry(
         String type,
         String targetId,
         String message,
-        String author
+        String author,
+        String color
 ) {
     public JournalEntry(long sequence, String type, String targetId, String message) {
-        this(sequence, type, targetId, message, null);
+        this(sequence, type, targetId, message, null, null);
+    }
+
+    public JournalEntry(long sequence, String type, String targetId, String message, String author){
+        this(sequence, type, targetId, message, author, null);
     }
 }

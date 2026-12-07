@@ -72,6 +72,24 @@ public class InventoryController {
         return "Παίκτης";
     }
 
+    private String resolvePlayerColor(Long userId, String requestedColor) {
+        if (profileRepository != null && userId != null) {
+            String profileColor = profileRepository.findAll().stream()
+                    .filter(p -> p.getUser() != null && userId.equals(p.getUser().getId()))
+                    .map(gr.ihu.escapehub.profile.entity.Profile::getAvatarColor)
+                    .filter(c -> c != null && !c.isBlank())
+                    .findFirst()
+                    .orElse(null);
+            if (profileColor != null) {
+                return profileColor.trim();
+            }
+        }
+        if (requestedColor != null && !requestedColor.isBlank()) {
+            return requestedColor.trim();
+        }
+        return "#38bdf8";
+    }
+
     @GetMapping("/inventory")
     public ResponseEntity<List<InventoryItemDto>> getInventory(
             @AuthenticationPrincipal User user,
@@ -123,6 +141,7 @@ public class InventoryController {
     public ResponseEntity<?> shareToJournal(
             @AuthenticationPrincipal User user,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestHeader(value = "X-Player-Color", required = false) String colorHeader,
             @PathVariable String itemId) {
         Long userId = resolveUserId(user, authHeader);
         if (userId == null) {
@@ -130,7 +149,8 @@ public class InventoryController {
         }
         try {
             String authorNickname = resolveNickname(user, userId, null);
-            InventoryService.ShareResult result = inventoryService.shareItem(userId, itemId, authorNickname);
+            String authorColor = resolvePlayerColor(userId, colorHeader);
+            InventoryService.ShareResult result = inventoryService.shareItem(userId, itemId, authorNickname, authorColor);
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -152,5 +172,16 @@ public class InventoryController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    @GetMapping("/journal")
+    public ResponseEntity<List<JournalEntry>> getJournalEntries(
+            @AuthenticationPrincipal User user,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        Long userId = resolveUserId(user, authHeader);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(inventoryService.getJournalEntries());
     }
 }
