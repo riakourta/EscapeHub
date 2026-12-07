@@ -6,7 +6,7 @@
     const NOTE_SAVE_BTN_ID = 'intventory-note-save-btn';
 
     function getPlayerNickname() {
-        const nickKey = (typeof API_CONFIG !=='undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.NICKNAME)
+        const nickKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS && API_CONFIG.STORAGE_KEYS.NICKNAME)
             ? API_CONFIG.STORAGE_KEYS.NICKNAME
             : 'nickname';
         return localStorage.getItem(nickKey)
@@ -154,7 +154,7 @@
             const contentEl = document.createElement('div');
             contentEl.className = 'inventory-item-content';
 
-            if (item.handwritten){
+            if (item.handwritten) {
                 li.classList.add('inventory-item--note');
                 const tagEl = document.createElement('span');
                 tagEl.className = 'inventory-note-badge';
@@ -223,6 +223,18 @@
         }
     }
 
+    async function syncSharedJournal() {
+        try {
+            const data = await apiRequest('/api/journal', 'GET');
+            const entries = Array.isArray(data) ? data : (data && data.entries);
+            if (Array.isArray(entries)) {
+                updateSharedJournalUI(entries);
+            }
+        } catch (err) {
+            // Αγνοούμε προσωρινά σφάλματα δικτύου
+        }
+    }
+
     async function addToInventory(item) {
         const items = await apiRequest('/api/inventory/add', 'POST', item);
         renderItems(items);
@@ -255,9 +267,13 @@
         document.addEventListener('DOMContentLoaded', () => {
             ensurePanelMounted();
             refresh();
+            syncSharedJournal();
+            setInterval(syncSharedJournal, 2000);
         });
     } else {
         ensurePanelMounted();
         refresh();
+        syncSharedJournal();
+        setInterval(syncSharedJournal, 2000);
     }
 })();

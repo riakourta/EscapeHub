@@ -257,22 +257,23 @@
     });
 
     // Αρχικοποίηση ανά δωμάτιο
-    document.addEventListener('DOMContentLoaded', async () => {
-        const roomId = getCurrentRoomId();
-        await fetchMissions();
+        document.addEventListener('DOMContentLoaded', async () => {
+            const roomId = getCurrentRoomId();
+            await fetchMissions();
 
-        if (roomId >= 2) {
-            // Στα δωμάτια 2+ δεν υπάρχει cutscene συναγερμού — ανοίγουμε αμέσως το παράθυρο αποστολών
-            openMissionsModal(false);
-            // Περιοδικός έλεγχος ανά 3 δευτερόλεπτα για ζωντανή ενημέρωση κόκκινο -> πράσινο
-            setInterval(fetchMissions, 3000);
-        } else {
-            const startBtn = document.getElementById('start-btn');
-            if (startBtn) {
-                startBtn.addEventListener('click', () => openMissionsModal(false));
+            // Περιοδικός έλεγχος σε ΟΛΑ τα δωμάτια για ζωντανή ενημέρωση κόκκινο -> πράσινο
+            setInterval(fetchMissions, 2000);
+
+            if (roomId >= 2) {
+                // Στα δωμάτια 2+ δεν υπάρχει cutscene συναγερμού — ανοίγουμε αμέσως το παράθυρο αποστολών
+                openMissionsModal(false);
+            } else {
+                const startBtn = document.getElementById('start-btn');
+                if (startBtn) {
+                    startBtn.addEventListener('click', () => openMissionsModal(false));
+                }
             }
-        }
-    });
+        });
 
     // 2. Ζωντανή ενημέρωση από WebSocket Event Bus (αποστολές + Κοινό Ημερολόγιο)
     window.addEventListener('ws:message', (e) => {

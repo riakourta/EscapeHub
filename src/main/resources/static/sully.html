@@ -217,7 +217,10 @@
 <div id="search-bar-slot" style="position: relative; z-index: 50; width: 1126px; max-width: 100%;"></div>
 
 <div class="main-layout">
-    <div id="missions-hud-slot"></div>
+    <aside class="left-sidebar" style="width: 240px; height: 600px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;">
+        <div id="missions-hud-slot"></div>
+        <div id="translator-slot"></div>
+    </aside>
 
     <div id="game-wrapper">
         <canvas id="museumCanvas" width="800" height="600"></canvas>
@@ -234,7 +237,6 @@
         </section>
 
         <div id="inventory-slot"></div>
-        <div id="translator-slot"></div>
 
         <div id="chat-container" style="display: none;"></div>
         <div style="height: 230px; flex-shrink: 0;"></div>
