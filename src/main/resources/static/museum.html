@@ -38,21 +38,11 @@
             gap: 12px;
         }
 
-        .journal-panel,
-        .chat-slot-panel {
-            background: #0d0d14;
-            border: 1px solid #262638;
-            border-radius: 6px;
-            padding: 12px;
-        }
-        /* Scrollbar για το Ημερολόγιο */
-        .journal-panel::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .journal-panel::-webkit-scrollbar-thumb {
-            background: #2a2a3d;
-            border-radius: 3px;
+        #inventory-slot {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
         }
 
         /* Styling για τη Συλλογή Ομάδας */
@@ -77,34 +67,12 @@
             font-style: italic;
         }
 
-        .journal-panel {
-            flex: 1;
-            overflow-y: auto;
-        }
-
-        .journal-panel h2,
         .chat-slot-panel h2 {
             font-size: 0.95rem;
             color: #e6c36a;
             margin-bottom: 8px;
             padding-bottom: 6px;
             border-bottom: 1px solid #1f1f2e;
-        }
-
-        #journal-list {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            font-size: 0.85rem;
-        }
-
-        #journal-list li {
-            background: #151522;
-            padding: 7px 9px;
-            border-left: 3px solid #00d2ff;
-            border-radius: 3px;
-            animation: fadeInEntry 0.3s ease;
         }
 
         @keyframes fadeInEntry {
@@ -467,8 +435,6 @@
             pointer-events: none;
         }
 
-
-
         /* Αστέρια που τρεμοπαίζουν */
         .night-stars {
             position: absolute;
@@ -556,6 +522,7 @@
     <link rel="stylesheet" href="css/exhibitModal.css">  <!-- ΚΙΟΥΣΗΣ: Καρτέλα εκθέματος (πλήκτρο I) -->
     <link rel="stylesheet" href="css/puzzleUi.css">      <!-- ΡΟΖΑΛΙΑ: UI Γρίφων & Door Unlock -->
     <link rel="stylesheet" href="css/missionsHud.css">   <!-- ΓΚΕΛΗΣ: Παράθυρο & HUD Αποστολών -->
+    <link rel="stylesheet" href="css/sharedJournal.css">
 </head>
 
 <body class="cinema-mode">
@@ -628,7 +595,6 @@
         <div id="inventory-slot"></div>
 
         <div id="chat-container" style="display: none;"></div>
-        <div style="height: 230px; flex-shrink: 0;"></div>
     </aside>
 </div>
 
@@ -640,6 +606,7 @@
 <div id="modals-root"></div>
 <script src="apiClient.js"></script>
 <script src="js/playerMovement.js"></script>
+<script src="js/sharedJournal.js"></script>
 <script src="js/gameSocket.js"></script>
 <script src="js/gameRenderer.js"></script>
 <script src="js/gameChatAndExit.js"></script>

@@ -50,29 +50,47 @@ public class JournalService {
             String text,
             String authorNickname
     ) {
+        return recordHandwrittenNote(noteId, text, authorNickname, null);
+    }
+
+    public synchronized List<JournalEntry> recordHandwrittenNote(
+            String noteId,
+            String text,
+            String authorNickname,
+            String authorColor
+    ) {
         String cleanAuthor = (authorNickname != null && !authorNickname.isBlank())
                 ? authorNickname.trim()
                 : "Παίκτης";
         String cleanText = text != null ? text.trim() : "";
-        String formattedMessage = "📝 [" + cleanAuthor + "]: " + cleanText;
+        String cleanColor = (authorColor != null && !authorColor.isBlank())
+                ? authorColor.trim()
+                : null;
+        String formattedMessage = cleanAuthor + ": " + cleanText;
 
-        addOnce("HANDWRITTEN_NOTE", noteId, formattedMessage, cleanAuthor);
+        addOnce("HANDWRITTEN_NOTE", noteId, formattedMessage, cleanAuthor, cleanColor);
         return getEntries();
     }
 
     public synchronized List<JournalEntry> getEntries() {
         return List.copyOf(entries.values());
     }
+
     private JournalEntry addOnce(String type, String targetId, String message) {
-        return addOnce(type, targetId, message, null);
+        return addOnce(type, targetId, message, null, null);
     }
+
     private JournalEntry addOnce(String type, String targetId, String message, String author) {
+        return addOnce(type, targetId, message, author, null);
+    }
+
+    private JournalEntry addOnce(String type, String targetId, String message, String author, String color) {
         String key = type + ":" + targetId;
         JournalEntry existing = entries.get(key);
         if (existing != null) {
             return existing;
         }
-        JournalEntry entry = new JournalEntry(nextSequence++, type, targetId, message, author);
+        JournalEntry entry = new JournalEntry(nextSequence++, type, targetId, message, author, color);
         entries.put(key, entry);
         return entry;
     }

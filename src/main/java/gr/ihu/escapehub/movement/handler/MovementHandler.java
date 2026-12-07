@@ -314,6 +314,12 @@ public class MovementHandler extends TextWebSocketHandler {
             sendSafely(peer, response);
         }
     }
+
+    @org.springframework.context.event.EventListener
+    public void onJournalUpdated(gr.ihu.escapehub.inventory.service.InventoryService.JournalUpdatedEvent event) {
+        broadcastJournal();
+    }
+
     public void broadcastMissionUpdated(MissionDto mission, List<MissionDto> missions) {
         Map<String, Object> response = Map.of(
                 "type", "MISSION_UPDATED",
