@@ -17,10 +17,23 @@ const ExhibitInspector = (() => {
         }
         return headers;
     }
-
+    function getCurrentRoomId() {
+        if (typeof window !== 'undefined') {
+            const path = (window.location.pathname || '').toLowerCase();
+            if (path.includes('sully') || path.includes('room2')) {
+                return 2;
+            }
+            if (document.body && document.body.dataset && document.body.dataset.roomId) {
+                const parsed = Number(document.body.dataset.roomId);
+                if (!Number.isNaN(parsed)) return parsed;
+            }
+        }
+        return 1;
+    }
     async function loadExhibitsFromApi() {
         try {
-            const response = await fetch('/api/exhibits', {
+            const roomId = getCurrentRoomId();
+            const response = await fetch(`/api/exhibits?roomId=${roomId}`, {
                 method: 'GET',
                 headers: getAuthHeaders()
             });
@@ -123,7 +136,31 @@ const ExhibitInspector = (() => {
             setFeedback(feedbackEl, err.message || 'Σφάλμα κατά την καταχώρηση στο Ημερολόγιο.', true);
         }
     }
-
+    async function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (_) {
+                // fallback παρακάτω
+            }
+        }
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.focus();
+        tempInput.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (_) {
+            ok = false;
+        }
+        document.body.removeChild(tempInput);
+        return ok;
+    }
     function closeModal() {
         const root = document.getElementById('modals-root');
         if (root) {
@@ -249,6 +286,45 @@ const ExhibitInspector = (() => {
             note.className = 'exhibit-security-note';
             note.textContent = `🔍 Σημείωση Ασφαλείας: ${exhibit.securityNote}`;
             card.appendChild(note);
+        }
+        // Κρυπτογραφημένη Σημείωση Επιμελητή (FR) + Κουμπί Αντιγραφής (Δωμάτιο 2)
+        if (exhibit.curatorNote) {
+            const curatorBox = document.createElement('div');
+            curatorBox.className = 'exhibit-curator-note';
+
+            const curatorHeader = document.createElement('div');
+            curatorHeader.className = 'exhibit-curator-header';
+
+            const curatorTitle = document.createElement('span');
+            curatorTitle.className = 'exhibit-curator-title';
+            curatorTitle.textContent = '🔐 Κρυπτογραφημένη Σημείωση Επιμελητή (FR)';
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'exhibit-btn exhibit-btn-copy';
+            copyBtn.textContent = '📋 Αντιγραφή';
+            copyBtn.addEventListener('click', async () => {
+                const copied = await copyTextToClipboard(exhibit.curatorNote);
+                if (copied) {
+                    copyBtn.textContent = 'Αντιγράφηκε ✓';
+                    copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        copyBtn.textContent = '📋 Αντιγραφή';
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                }
+            });
+
+            curatorHeader.appendChild(curatorTitle);
+            curatorHeader.appendChild(copyBtn);
+
+            const curatorText = document.createElement('p');
+            curatorText.className = 'exhibit-curator-text';
+            curatorText.textContent = `"${exhibit.curatorNote}"`;
+
+            curatorBox.appendChild(curatorHeader);
+            curatorBox.appendChild(curatorText);
+            card.appendChild(curatorBox);
         }
 
         // Στοιχεία / Clues με τα 2 κουμπιά

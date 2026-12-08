@@ -92,9 +92,22 @@ class ExhibitServiceTest {
         assertTrue(service.getExhibitDetailsById(null).isEmpty());
     }
 
+    @Test
+    void loadsRoom2ExhibitsWithCuratorNotes() {
+        List<ExhibitInfoDto> room2 = service.getAllExhibitDetails(2);
+
+        assertEquals(5, room2.size());
+        assertTrue(room2.stream().allMatch(e -> e.curatorNote() != null && !e.curatorNote().isBlank()));
+
+        Optional<ExhibitInfoDto> scribe = service.getExhibitDetailsById("sully-scribe");
+        assertTrue(scribe.isPresent());
+        assertTrue(scribe.get().curatorNote().contains("Saqqarah"));
+    }
+
     private PlayerState player(String id, double x, double y) {
         return new PlayerState(
                 id, "Player " + id, "blue", x, y, "up"
         );
     }
 }
+
