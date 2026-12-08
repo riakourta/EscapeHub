@@ -71,7 +71,8 @@ public class ExhibitService {
                         info.y(),
                         info.width(),
                         info.height(),
-                        info.clues() == null ? List.of() : List.copyOf(info.clues())
+                        info.clues() == null ? List.of() : List.copyOf(info.clues()),
+                        info.curatorNote()
                 );
                 targetDetails.put(normalized.id(), normalized);
 
