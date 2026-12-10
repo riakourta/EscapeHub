@@ -25,11 +25,16 @@ public class MissionService {
 
     private static final String ROOM1_MISSIONS_PATH = "missions/room1_missions.json";
     private static final String ROOM2_MISSIONS_PATH = "missions/room2_missions.json";
+    private static final String ROOM3_MISSIONS_PATH = "missions/room3_missions.json";
+    private static final Pattern DENON_CODE_A = Pattern.compile("(?<!\\d)1863(?!\\d)");
+    private static final Pattern DENON_CODE_B = Pattern.compile("(?<!\\d)3715(?!\\d)");
     private static final Pattern AUTHOR_IN_MESSAGE = Pattern.compile("\\(από\\s+([^)]+)\\)");
 
     private final ObjectMapper objectMapper;
     private final JournalService journalService;
     private final Map<Integer, Map<String, MissionDto>> missionsByRoom = new ConcurrentHashMap<>();
+    private final Object room3Lock = new Object();
+    private long room3JournalBaseline = 0;
 
     public MissionService(ObjectMapper objectMapper) {
         this(objectMapper, null);
@@ -41,6 +46,7 @@ public class MissionService {
         this.journalService = journalService;
         loadRoomMissions(1, ROOM1_MISSIONS_PATH);
         loadRoomMissions(2, ROOM2_MISSIONS_PATH);
+        loadRoomMissions(3, ROOM3_MISSIONS_PATH);
     }
 
     private record RoomMissionsFile(
@@ -77,6 +83,16 @@ public class MissionService {
         Map<String, MissionDto> roomMap = missionsByRoom.get(roomId);
         if (roomMap == null) {
             return List.of();
+        }
+
+        if (roomId == 3) {
+            synchronized (room3Lock) {
+                evaluateRoom3Missions(roomMap);
+                return roomMap.values().stream()
+                        .sorted(Comparator.comparingInt(MissionDto::getOrder))
+                        .map(MissionDto::copy)
+                        .toList();
+            }
         }
 
         if (roomId == 1 && journalService != null) {
@@ -179,6 +195,58 @@ public class MissionService {
         }
     }
 
+    private void evaluateRoom3Missions(Map<String, MissionDto> roomMap) {
+        if (journalService == null) {
+            return;
+        }
+
+        List<JournalEntry> entries = journalService.getEntries();
+        if (entries == null || entries.isEmpty()) {
+            return;
+        }
+
+        Set<String> authors1863 = new HashSet<>();
+        Set<String> authors3715 = new HashSet<>();
+
+        for (JournalEntry entry : entries) {
+            if (entry == null || entry.sequence() <= room3JournalBaseline) {
+                continue;
+            }
+            if (!"HANDWRITTEN_NOTE".equals(entry.type())
+                    && !"CLUE_ADDED".equals(entry.type())) {
+                continue;
+            }
+
+            String author = extractAuthor(entry);
+            if (author == null) {
+                continue;
+            }
+
+            String text = entry.message() != null ? entry.message() : "";
+            if (entry.author() != null) {
+                String prefix = entry.author().trim() + ":";
+                if (text.startsWith(prefix)) {
+                    text = text.substring(prefix.length()).trim();
+                }
+            }
+            text = text.replaceFirst("\\s*\\(από\\s+[^)]+\\)\\s*$", "");
+
+            if (DENON_CODE_A.matcher(text).find()) {
+                authors1863.add(author);
+            }
+            if (DENON_CODE_B.matcher(text).find()) {
+                authors3715.add(author);
+            }
+        }
+
+        if (hasTwoDistinctAuthors(authors1863, authors3715)) {
+            MissionDto mission = roomMap.get("denon-m3-escape");
+            if (mission != null) {
+                mission.setCompleted(true);
+            }
+        }
+    }
+
     private String buildEntryText(JournalEntry entry) {
         String msg = entry.message() != null ? entry.message() : "";
         String target = entry.targetId() != null ? entry.targetId() : "";
@@ -212,11 +280,49 @@ public class MissionService {
         return false;
     }
 
+    public Optional<MissionDto> completeMission(String missionId, int roomId) {
+        if (missionId == null) {
+            return Optional.empty();
+        }
+        Map<String, MissionDto> roomMap = missionsByRoom.get(roomId);
+        if (roomMap == null) {
+            return Optional.empty();
+        }
+
+        if (roomId == 3) {
+            synchronized (room3Lock) {
+                // Η τρίτη αποστολή επιβεβαιώνεται μόνο από το ημερολόγιο.
+                if (!"denon-m1-lasers".equals(missionId)
+                        && !"denon-m2-qr".equals(missionId)) {
+                    return Optional.empty();
+                }
+                MissionDto mission = roomMap.get(missionId);
+                if (mission == null) {
+                    return Optional.empty();
+                }
+                mission.setCompleted(true);
+                return Optional.of(mission.copy());
+            }
+        }
+
+        MissionDto mission = roomMap.get(missionId);
+        if (mission == null) {
+            return Optional.empty();
+        }
+        synchronized (mission) {
+            mission.setCompleted(true);
+            return Optional.of(mission.copy());
+        }
+    }
+
     public Optional<MissionDto> completeMission(String missionId) {
         if (missionId == null) return Optional.empty();
         for (Map<String, MissionDto> roomMap : missionsByRoom.values()) {
             MissionDto mission = roomMap.get(missionId);
             if (mission != null) {
+                if (Integer.valueOf(3).equals(mission.getRoomId())) {
+                    return completeMission(missionId, 3);
+                }
                 synchronized (mission) {
                     mission.setCompleted(true);
                     return Optional.of(mission.copy());
@@ -226,13 +332,41 @@ public class MissionService {
         return Optional.empty();
     }
 
+    public List<MissionDto> resetRoom3Missions() {
+        synchronized (room3Lock) {
+            List<JournalEntry> entries = journalService != null
+                    ? journalService.getEntries() : List.of();
+            if (entries != null) {
+                room3JournalBaseline = entries.stream()
+                        .filter(entry -> entry != null)
+                        .mapToLong(JournalEntry::sequence)
+                        .max()
+                        .orElse(room3JournalBaseline);
+            }
+
+            Map<String, MissionDto> roomMap = missionsByRoom.get(3);
+            if (roomMap == null) {
+                return List.of();
+            }
+            roomMap.values().forEach(mission -> mission.setCompleted(false));
+            return roomMap.values().stream()
+                    .sorted(Comparator.comparingInt(MissionDto::getOrder))
+                    .map(MissionDto::copy)
+                    .toList();
+        }
+    }
+
     public void resetMissions() {
-        missionsByRoom.values().forEach(roomMap ->
-                roomMap.values().forEach(m -> {
-                    synchronized (m) {
-                        m.setCompleted(false);
-                    }
-                })
-        );
+        missionsByRoom.forEach((roomId, roomMap) -> {
+            if (roomId == 3) {
+                return;
+            }
+            roomMap.values().forEach(mission -> {
+                synchronized (mission) {
+                    mission.setCompleted(false);
+                }
+            });
+        });
+        resetRoom3Missions();
     }
 }

@@ -98,6 +98,9 @@
     position: relative;
     width: 100%;
     max-width: 620px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: #0d0d15;
     border: 1px solid #8b0000;
     border-radius: 8px;
