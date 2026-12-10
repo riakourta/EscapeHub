@@ -21,6 +21,7 @@ public class ExhibitService {
 
     private static final String DEFAULT_EXHIBITS_RESOURCE = "missions/room1_exhibits.json";
     private static final String ROOM2_EXHIBITS_RESOURCE = "missions/room2_exhibits.json";
+    private static final String ROOM3_EXHIBITS_RESOURCE = "missions/room3_exhibits.json";
     private static final double PLAYER_SIZE = 30;
     private static final double REACH = 25;
 
@@ -29,6 +30,9 @@ public class ExhibitService {
 
     private final Map<String, ExhibitState> room2Exhibits = new LinkedHashMap<>();
     private final Map<String, ExhibitInfoDto> room2ExhibitDetails = new LinkedHashMap<>();
+
+    private final Map<String, ExhibitState> room3Exhibits = new LinkedHashMap<>();
+    private final Map<String, ExhibitInfoDto> room3ExhibitDetails = new LinkedHashMap<>();
 
     @Autowired
     public ExhibitService() {
@@ -40,6 +44,10 @@ public class ExhibitService {
         ClassPathResource room2Resource = new ClassPathResource(ROOM2_EXHIBITS_RESOURCE);
         if (room2Resource.exists()) {
             loadExhibitsFromJson(ROOM2_EXHIBITS_RESOURCE, objectMapper, room2Exhibits, room2ExhibitDetails);
+        }
+        ClassPathResource room3Resource = new ClassPathResource(ROOM3_EXHIBITS_RESOURCE);
+        if (room3Resource.exists()) {
+            loadExhibitsFromJson(ROOM3_EXHIBITS_RESOURCE, objectMapper, room3Exhibits, room3ExhibitDetails);
         }
     }
 
@@ -72,7 +80,10 @@ public class ExhibitService {
                         info.width(),
                         info.height(),
                         info.clues() == null ? List.of() : List.copyOf(info.clues()),
-                        info.curatorNote()
+                        info.curatorNote(),
+                        info.hasQrCode(),
+                        info.qrPayload(),
+                        info.radius()
                 );
                 targetDetails.put(normalized.id(), normalized);
 
@@ -103,6 +114,9 @@ public class ExhibitService {
         if (roomId == 2) {
             return List.copyOf(room2Exhibits.values());
         }
+        if (roomId == 3) {
+            return List.copyOf(room3Exhibits.values());
+        }
         return getExhibits();
     }
 
@@ -113,6 +127,9 @@ public class ExhibitService {
     public synchronized List<ExhibitInfoDto> getAllExhibitDetails(int roomId) {
         if (roomId == 2) {
             return List.copyOf(room2ExhibitDetails.values());
+        }
+        if (roomId == 3) {
+            return List.copyOf(room3ExhibitDetails.values());
         }
         return getAllExhibitDetails();
     }
@@ -125,7 +142,11 @@ public class ExhibitService {
         if (found != null) {
             return Optional.of(found);
         }
-        return Optional.ofNullable(room2ExhibitDetails.get(exhibitId));
+        found = room2ExhibitDetails.get(exhibitId);
+        if (found != null) {
+            return Optional.of(found);
+        }
+        return Optional.ofNullable(room3ExhibitDetails.get(exhibitId));
     }
 
     public synchronized Optional<ExhibitInfoDto> getExhibitDetailsById(int roomId, String exhibitId) {
@@ -134,6 +155,9 @@ public class ExhibitService {
         }
         if (roomId == 2) {
             return Optional.ofNullable(room2ExhibitDetails.get(exhibitId));
+        }
+        if (roomId == 3) {
+            return Optional.ofNullable(room3ExhibitDetails.get(exhibitId));
         }
         return Optional.ofNullable(exhibitDetails.get(exhibitId));
     }

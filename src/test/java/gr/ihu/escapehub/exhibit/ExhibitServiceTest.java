@@ -104,10 +104,39 @@ class ExhibitServiceTest {
         assertTrue(scribe.get().curatorNote().contains("Saqqarah"));
     }
 
+    @Test
+    void loadsRoom3DenonExhibitsWithQrMetadata() {
+        List<ExhibitInfoDto> room3 = service.getAllExhibitDetails(3);
+
+        assertEquals(5, room3.size());
+        assertEquals(5, service.getExhibits(3).size());
+        assertEquals(
+                List.of("mona_lisa", "coronation_napoleon", "winged_victory", "wedding_cana", "raft_medusa"),
+                room3.stream().map(ExhibitInfoDto::id).toList()
+        );
+        assertTrue(room3.stream().allMatch(ExhibitInfoDto::hasQrCode));
+        assertTrue(room3.stream().allMatch(e -> e.qrPayload() != null && !e.qrPayload().isBlank()));
+
+        Optional<ExhibitInfoDto> monaLisa = service.getExhibitDetailsById("mona_lisa");
+        assertTrue(monaLisa.isPresent());
+        assertTrue(monaLisa.get().qrPayload().contains("1911"));
+
+        Optional<ExhibitInfoDto> victory = service.getExhibitDetailsById(3, "winged_victory");
+        assertTrue(victory.isPresent());
+        assertTrue(victory.get().qrPayload().contains("1863"));
+    }
+
+    @Test
+    void room3DoesNotAffectRoom1OrRoom2Exhibits() {
+        assertEquals(5, service.getAllExhibitDetails(1).size());
+        assertEquals(5, service.getAllExhibitDetails(2).size());
+        assertTrue(service.getExhibitDetailsById(1, "mona_lisa").isEmpty());
+        assertTrue(service.getExhibitDetailsById(2, "mona_lisa").isEmpty());
+    }
+
     private PlayerState player(String id, double x, double y) {
         return new PlayerState(
                 id, "Player " + id, "blue", x, y, "up"
         );
     }
 }
-

@@ -285,3 +285,61 @@
 .exhibit-btn-copy.copied {
     background: #047857;
 }
+
+/* Πτέρυγα Denon (Δωμάτιο 3) — Ενότητα QR Code & Προειδοποίηση Λέιζερ */
+.denon-qr-slot {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: #111524;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    border-left: 4px solid #00d2ff;
+    border-radius: 7px;
+}
+
+.denon-qr-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.denon-qr-fallback-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: 0.3px;
+}
+
+.denon-qr-fallback-img {
+    width: 160px;
+    height: 160px;
+    padding: 8px;
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 0 18px rgba(0, 210, 255, 0.25);
+}
+
+.denon-qr-fallback-hint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #94a3b8;
+}
+
+.denon-laser-warning-card {
+    max-width: 520px;
+    border-color: #ef4444;
+    box-shadow: 0 0 38px rgba(239, 68, 68, 0.35);
+}
+
+.denon-laser-warning-text {
+    margin: 6px 0 4px;
+    padding: 14px 16px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    border-left: 4px solid #ef4444;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #fecaca;
+}
