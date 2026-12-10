@@ -4,6 +4,7 @@ const ExhibitInspector = (() => {
     const exhibitsById = new Map();
     let isLoaded = false;
     let activeExhibitId = null;
+    let denonLasersDisabled = Boolean(typeof window !== 'undefined' && window.denonLasersDisabled);
 
     function getAuthHeaders() {
         const tokenKey =
@@ -17,11 +18,18 @@ const ExhibitInspector = (() => {
         }
         return headers;
     }
+
     function getCurrentRoomId() {
         if (typeof window !== 'undefined') {
             const path = (window.location.pathname || '').toLowerCase();
+            if (path.includes('denon') || path.includes('room3')) {
+                return 3;
+            }
             if (path.includes('sully') || path.includes('room2')) {
                 return 2;
+            }
+            if (typeof roomConfig !== 'undefined' && Number(roomConfig.roomId) > 0) {
+                return Number(roomConfig.roomId);
             }
             if (document.body && document.body.dataset && document.body.dataset.roomId) {
                 const parsed = Number(document.body.dataset.roomId);
@@ -30,6 +38,7 @@ const ExhibitInspector = (() => {
         }
         return 1;
     }
+
     async function loadExhibitsFromApi() {
         try {
             const roomId = getCurrentRoomId();
@@ -89,12 +98,12 @@ const ExhibitInspector = (() => {
     }
 
     function buildInventoryItem(exhibit, clue, index) {
-            return {
-                id: clue.id || clue.clueId || `${exhibit.id}-clue-${index + 1}`,
-                title: clue.title || exhibit.name || exhibit.label || 'Στοιχείο',
-                description: clue.description || clue.text || '',
-                shared: false
-            };
+        return {
+            id: clue.id || clue.clueId || `${exhibit.id}-clue-${index + 1}`,
+            title: clue.title || exhibit.name || exhibit.label || 'Στοιχείο',
+            description: clue.description || clue.text || '',
+            shared: false
+        };
     }
 
     async function handleAddToInventory(clue, feedbackEl) {
@@ -136,6 +145,7 @@ const ExhibitInspector = (() => {
             setFeedback(feedbackEl, err.message || 'Σφάλμα κατά την καταχώρηση στο Ημερολόγιο.', true);
         }
     }
+
     async function copyTextToClipboard(text) {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             try {
@@ -161,6 +171,7 @@ const ExhibitInspector = (() => {
         document.body.removeChild(tempInput);
         return ok;
     }
+
     function closeModal() {
         const root = document.getElementById('modals-root');
         if (root) {
@@ -168,6 +179,65 @@ const ExhibitInspector = (() => {
             if (existing) existing.remove();
         }
         activeExhibitId = null;
+    }
+
+    function areDenonLasersActive() {
+        if (getCurrentRoomId() !== 3) return false;
+        return !(window.denonLasersDisabled === true || denonLasersDisabled === true);
+    }
+
+    function renderLaserWarningModal() {
+        const root = document.getElementById('modals-root');
+        if (!root) return;
+
+        closeModal();
+        activeExhibitId = 'denon-laser-warning';
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'exhibit-modal-backdrop';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModal();
+        });
+
+        const card = document.createElement('div');
+        card.className = 'exhibit-modal-card denon-laser-warning-card';
+
+        const header = document.createElement('div');
+        header.className = 'exhibit-modal-header';
+
+        const titleWrap = document.createElement('div');
+        const badge = document.createElement('span');
+        badge.className = 'exhibit-category-badge';
+        badge.textContent = 'Πτέρυγα Denon • Σύστημα Ασφαλείας';
+
+        const title = document.createElement('h2');
+        title.className = 'exhibit-modal-title';
+        title.textContent = '🚨 Ενεργό Πλέγμα Θερμικών Λέιζερ';
+
+        titleWrap.appendChild(badge);
+        titleWrap.appendChild(title);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'exhibit-close-btn';
+        closeBtn.setAttribute('aria-label', 'Κλείσιμο');
+        closeBtn.textContent = '✕';
+        closeBtn.addEventListener('click', closeModal);
+
+        header.appendChild(titleWrap);
+        header.appendChild(closeBtn);
+
+        const warningText = document.createElement('p');
+        warningText.className = 'denon-laser-warning-text';
+        warningText.textContent =
+            '🚨 Το πλέγμα θερμικών λέιζερ είναι ενεργό! Βαθμονομήστε πρώτα τον Θερμοστάτη της Denon για να πλησιάσετε τα εκθέματα.';
+
+        card.appendChild(header);
+        card.appendChild(warningText);
+        backdrop.appendChild(card);
+        root.appendChild(backdrop);
     }
 
     function renderModal(exhibit) {
@@ -287,6 +357,7 @@ const ExhibitInspector = (() => {
             note.textContent = `🔍 Σημείωση Ασφαλείας: ${exhibit.securityNote}`;
             card.appendChild(note);
         }
+
         // Κρυπτογραφημένη Σημείωση Επιμελητή (FR) + Κουμπί Αντιγραφής (Δωμάτιο 2)
         if (exhibit.curatorNote) {
             const curatorBox = document.createElement('div');
@@ -342,45 +413,78 @@ const ExhibitInspector = (() => {
             feedbackEl.className = 'exhibit-feedback';
 
             clues.forEach((clue, index) => {
-                            const itemPayload = buildInventoryItem(exhibit, clue, index);
+                const itemPayload = buildInventoryItem(exhibit, clue, index);
 
-                            const clueCard = document.createElement('div');
-                            clueCard.className = 'exhibit-clue-card';
+                const clueCard = document.createElement('div');
+                clueCard.className = 'exhibit-clue-card';
 
-                            const cTitle = document.createElement('div');
-                            cTitle.className = 'exhibit-clue-title';
-                            cTitle.textContent = clue.title;
+                const cTitle = document.createElement('div');
+                cTitle.className = 'exhibit-clue-title';
+                cTitle.textContent = clue.title;
 
-                            const cText = document.createElement('div');
-                            cText.className = 'exhibit-clue-text';
-                            cText.textContent = clue.text || clue.description || '';
+                const cText = document.createElement('div');
+                cText.className = 'exhibit-clue-text';
+                cText.textContent = clue.text || clue.description || '';
 
-                            const actions = document.createElement('div');
-                            actions.className = 'exhibit-clue-actions';
+                const actions = document.createElement('div');
+                actions.className = 'exhibit-clue-actions';
 
-                            const btnInv = document.createElement('button');
-                            btnInv.type = 'button';
-                            btnInv.className = 'exhibit-btn exhibit-btn-inventory';
-                            btnInv.textContent = '🎒 Προσθήκη στο Inventory';
-                            btnInv.addEventListener('click', () => handleAddToInventory(itemPayload, feedbackEl));
+                const btnInv = document.createElement('button');
+                btnInv.type = 'button';
+                btnInv.className = 'exhibit-btn exhibit-btn-inventory';
+                btnInv.textContent = '🎒 Προσθήκη στο Inventory';
+                btnInv.addEventListener('click', () => handleAddToInventory(itemPayload, feedbackEl));
 
-                            const btnJournal = document.createElement('button');
-                            btnJournal.type = 'button';
-                            btnJournal.className = 'exhibit-btn exhibit-btn-journal';
-                            btnJournal.textContent = '📜 Προσθήκη στο Κοινό Ημερολόγιο';
-                            btnJournal.addEventListener('click', () => handleAddToJournal(itemPayload, feedbackEl));
+                const btnJournal = document.createElement('button');
+                btnJournal.type = 'button';
+                btnJournal.className = 'exhibit-btn exhibit-btn-journal';
+                btnJournal.textContent = '📜 Προσθήκη στο Κοινό Ημερολόγιο';
+                btnJournal.addEventListener('click', () => handleAddToJournal(itemPayload, feedbackEl));
 
-                            actions.appendChild(btnInv);
-                            actions.appendChild(btnJournal);
+                actions.appendChild(btnInv);
+                actions.appendChild(btnJournal);
 
-                            clueCard.appendChild(cTitle);
-                            clueCard.appendChild(cText);
-                            clueCard.appendChild(actions);
-                            cluesSection.appendChild(clueCard);
-                        });
+                clueCard.appendChild(cTitle);
+                clueCard.appendChild(cText);
+                clueCard.appendChild(actions);
+                cluesSection.appendChild(clueCard);
+            });
 
             cluesSection.appendChild(feedbackEl);
             card.appendChild(cluesSection);
+        }
+
+        // Ενότητα QR Code Πτέρυγας Denon (Δωμάτιο 3 — φιλοξενία widget Ατόμου 2)
+        if (getCurrentRoomId() === 3 || exhibit.hasQrCode) {
+            const qrContainer = document.createElement('div');
+            qrContainer.className = 'denon-qr-slot';
+
+            if (window.DenonQrScanner && typeof window.DenonQrScanner.renderWidget === 'function') {
+                window.DenonQrScanner.renderWidget(qrContainer, exhibit);
+            } else if (exhibit.qrPayload) {
+                const fallbackWrap = document.createElement('div');
+                fallbackWrap.className = 'denon-qr-fallback';
+
+                const qrHeading = document.createElement('div');
+                qrHeading.className = 'denon-qr-fallback-title';
+                qrHeading.textContent = '📱 Σήμανση Ασφαλείας QR (Πτέρυγα Denon)';
+
+                const qrImg = document.createElement('img');
+                qrImg.className = 'denon-qr-fallback-img';
+                qrImg.alt = `QR Code — ${exhibit.name || exhibit.label}`;
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(exhibit.qrPayload)}`;
+
+                const qrHint = document.createElement('p');
+                qrHint.className = 'denon-qr-fallback-hint';
+                qrHint.textContent = 'Σκανάρετε το QR code της προθήκης για αποκρυπτογράφηση.';
+
+                fallbackWrap.appendChild(qrHeading);
+                fallbackWrap.appendChild(qrImg);
+                fallbackWrap.appendChild(qrHint);
+                qrContainer.appendChild(fallbackWrap);
+            }
+
+            card.appendChild(qrContainer);
         }
 
         backdrop.appendChild(card);
@@ -392,6 +496,11 @@ const ExhibitInspector = (() => {
 
         const nearby = getNearbyExhibit();
         if (!nearby) return;
+
+        if (areDenonLasersActive()) {
+            renderLaserWarningModal();
+            return;
+        }
 
         if (!isLoaded) {
             await loadExhibitsFromApi();
@@ -436,6 +545,13 @@ const ExhibitInspector = (() => {
     function init() {
         loadExhibitsFromApi();
         initKeyListener();
+        window.addEventListener('lasers:disabled', () => {
+            denonLasersDisabled = true;
+            window.denonLasersDisabled = true;
+            if (activeExhibitId === 'denon-laser-warning') {
+                closeModal();
+            }
+        });
     }
 
     return {

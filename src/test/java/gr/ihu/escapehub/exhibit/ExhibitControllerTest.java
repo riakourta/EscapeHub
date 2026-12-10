@@ -43,4 +43,30 @@ class ExhibitControllerTest {
         mockMvc.perform(get("/api/exhibits/unknown"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void getAllExhibitsForRoom2StillReturnsFiveExhibits() throws Exception {
+        mockMvc.perform(get("/api/exhibits").param("roomId", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5));
+    }
+
+    @Test
+    void getAllExhibitsForRoom3ReturnsFiveDenonExhibitsWithQrMetadata() throws Exception {
+        mockMvc.perform(get("/api/exhibits").param("roomId", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].id").value("mona_lisa"))
+                .andExpect(jsonPath("$[0].hasQrCode").value(true))
+                .andExpect(jsonPath("$[0].qrPayload").isNotEmpty());
+    }
+
+    @Test
+    void getDenonExhibitByIdReturnsExhibitDetailsWithQr() throws Exception {
+        mockMvc.perform(get("/api/exhibits/mona_lisa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("mona_lisa"))
+                .andExpect(jsonPath("$.hasQrCode").value(true))
+                .andExpect(jsonPath("$.qrPayload").value("LOUVRE-QR-1911: La Joconde volée en 1911"));
+    }
 }
