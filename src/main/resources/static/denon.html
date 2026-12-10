@@ -3,156 +3,368 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EscapeHub — Δωμάτιο 3: Πτέρυγα Denon</title>
+    <title>EscapeHub — Πτέρυγα Denon — Τελική Ζώνη</title>
+    <link rel="stylesheet" href="css/playerColors.css">
+    <link rel="stylesheet" href="css/searchBar.css">
+    <link rel="stylesheet" href="css/inventory.css">
+    <link rel="stylesheet" href="css/exhibitModal.css">
+    <link rel="stylesheet" href="css/puzzleUi.css">
+    <link rel="stylesheet" href="css/missionsHud.css">
+    <link rel="stylesheet" href="css/sharedJournal.css">
+    <link rel="stylesheet" href="css/thermostatWidget.css">
+    <link rel="stylesheet" href="css/denonQrScanner.css">
+    <link rel="stylesheet" href="css/denonEscapeTimer.css">
+    <link rel="stylesheet" href="css/denonEndings.css">
     <style>
         * {
             box-sizing: border-box;
-        }
-        body {
             margin: 0;
-            min-height: 100vh;
-            background: radial-gradient(circle at top, #2a0a0d 0%, #0d0709 65%, #050304 100%);
-            color: #f4ecec;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 0;
+        }
+
+        body {
+            background-color: #050508;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 24px;
+            min-height: 100vh;
+            padding: 16px;
         }
-        .room-container {
-            width: 100%;
-            max-width: 620px;
-            background: rgba(16, 10, 12, 0.94);
-            border: 2px solid #dc2626;
-            border-radius: 16px;
-            padding: 36px 32px;
+
+        .hud {
+            width: 1126px; /* 800px canvas + 16px gap + 310px sidebar */
+            max-width: 100%;
+            background: #0d0d14;
+            border: 1px solid #262638;
+            border-radius: 6px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
+            font-size: 0.92rem;
+            color: #ccc;
             text-align: center;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 32px rgba(220, 38, 38, 0.25);
         }
-        .badge {
-            display: inline-block;
-            background: rgba(220, 38, 38, 0.16);
-            color: #f87171;
-            border: 1px solid rgba(220, 38, 38, 0.5);
-            border-radius: 999px;
-            padding: 6px 14px;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 0.6px;
-            margin-bottom: 16px;
-        }
-        h1 {
-            margin: 0 0 12px 0;
-            font-size: 30px;
-            color: #ef4444;
-            letter-spacing: 0.5px;
-        }
-        .subtitle {
-            font-size: 16px;
-            color: #d6c8c8;
-            margin: 0 0 24px 0;
-            line-height: 1.55;
-        }
-        .player-card {
-            background: #180c0f;
-            border: 1px solid rgba(220, 38, 38, 0.35);
-            border-radius: 10px;
-            padding: 14px 18px;
-            margin-bottom: 28px;
-            font-size: 15px;
-            color: #e8dada;
-        }
-        .player-name {
-            color: #f87171;
-            font-weight: 700;
-        }
-        .actions {
+
+        .main-layout {
             display: flex;
-            gap: 12px;
-            justify-content: center;
-            flex-wrap: wrap;
+            gap: 16px;
+            align-items: stretch;
         }
-        .btn {
-            text-decoration: none;
-            padding: 12px 24px;
+
+        #game-wrapper {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            flex: 0 0 800px;
+            outline: 2px solid #222;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
+            overflow: hidden;
+        }
+
+        #museumCanvas {
+            display: block;
+            background-color: #101018;
+        }
+
+        .darkness-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(
+                    circle at center,
+                    rgba(15, 15, 25, 0.25) 20%,
+                    rgba(0, 0, 0, 0.95) 90%
+            );
+            transition: box-shadow 0.5s ease;
+        }
+
+        .darkness-overlay.alarm-active {
+            animation: roomAlarm 1.5s infinite alternate ease-in-out;
+        }
+
+        @keyframes roomAlarm {
+            0% {
+                box-shadow: inset 0 0 30px rgba(180, 0, 0, 0.15);
+            }
+            100% {
+                box-shadow: inset 0 0 95px rgba(255, 0, 0, 0.55);
+            }
+        }
+
+        .sidebar {
+            width: 310px;
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .sidebar::-webkit-scrollbar{
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #2a2a3d;
+            border-radius: 3px;
+        }
+
+        #inventory-slot {
+            flex: 0 0 auto;
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar > * { flex-shrink: 0; }
+        .main-layout { max-width: 100%; overflow-x: auto; padding: 2px; }
+        .sidebar { flex: 0 0 310px; overscroll-behavior: contain; }
+        #missions-hud-slot { max-height: 600px; overflow-y: auto; }
+        .journal-panel { min-height: 150px; max-height: 240px; overflow-y: auto; }
+        #chat-container { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+        body[data-room-id="3"] #chat-container #live-chat-widget {
+            position: static; width: 100%; height: 260px; max-height: none;
+            min-height: 0; z-index: auto; flex-shrink: 0;
+        }
+        body[data-room-id="3"] #chat-container #live-chat-widget.is-collapsed { height: auto; }
+        body[data-room-id="3"] #chat-container #game-exit-btn {
+            position: static; align-self: flex-end; z-index: auto;
+        }
+        #denon-lasers-overlay { position: absolute; inset: 0; pointer-events: none; }
+        #denon-lasers-overlay[hidden] { display: none; }
+        .legend-bar { margin-top: 12px; color: #aaa; font-size: .82rem; display: flex; gap: 18px; flex-wrap: wrap; }
+        @media (prefers-reduced-motion: reduce) {
+            .darkness-overlay.alarm-active, .alarm-icon { animation: none; }
+        }
+
+        /* Styling για το Abort Modal (gameChatAndExit.js όταν μείνουν ≤ 2 παίκτες) */
+        .alarm-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 20px #ff0000);
+            animation: pulseAlarm 0.8s infinite alternate;
+        }
+
+        @keyframes pulseAlarm {
+            from {
+                transform: scale(1);
+                filter: drop-shadow(0 0 10px #ff0000);
+            }
+            to {
+                transform: scale(1.15);
+                filter: drop-shadow(0 0 30px #ff3333);
+            }
+        }
+
+        .modal-box {
+            max-width: 600px;
+            border: 1px solid #8b0000;
+            padding: 2.5rem;
+            background: #0d0d12;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.25);
             border-radius: 8px;
-            font-weight: 700;
-            font-size: 14px;
-            cursor: pointer;
-            transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+            color: #fff;
         }
-        .btn:hover {
-            transform: translateY(-2px);
+
+        .modal-box h1 {
+            color: #ff3333;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
         }
-        .btn-primary {
-            background: #dc2626;
-            color: #ffffff;
-            border: none;
-            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
-        }
-        .btn-primary:hover {
-            background: #ef4444;
-        }
-        .btn-secondary {
-            background: transparent;
-            color: #f87171;
-            border: 1px solid #dc2626;
-        }
-        .btn-secondary:hover {
-            background: rgba(220, 38, 38, 0.16);
-        }
-        .room-notice {
-            margin-top: 18px;
-            font-size: 13.5px;
-            color: #f87171;
-            display: none;
+
+        .modal-box p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 1.6rem;
+            color: #cccccc;
         }
     </style>
 </head>
-<body>
-<main class="room-container">
-    <div class="badge">ΔΩΜΑΤΙΟ 3 • ΤΕΛΙΚΗ ΖΩΝΗ</div>
-    <h1>Πτέρυγα Denon</h1>
-    <p class="subtitle">
-        Συγχαρητήρια! Λύσατε τον Κώδικα της Πτέρυγας Sully (1850 &amp; 1820) και ξεκλειδώσατε την πρόσβαση στην τελική πτέρυγα του Λούβρου.
-    </p>
-    <div class="player-card">
-        Καλώς ήρθες στην τελική ζώνη, <span id="player-display-name" class="player-name">Εξερευνητή</span>!
+<body data-room-id="3">
+<div class="hud" id="hud-text">
+    <b>Πτέρυγα Denon — Τελική Ζώνη</b> |
+    Κίνηση: ⬆️ ⬇️ ⬅️ ➡️ | Πλησιάστε ένα έκθεμα και πατήστε <b>I</b> για Πληροφορίες
+</div>
+<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1126px; max-width: 100%;"></div>
+<div class="main-layout">
+    <div id="missions-hud-slot"></div>
+    <div id="game-wrapper">
+        <canvas id="museumCanvas" width="800" height="600" aria-label="Χάρτης της Πτέρυγας Denon"></canvas>
+        <div id="darkness" class="darkness-overlay alarm-active"></div>
+        <canvas id="denon-lasers-overlay" width="800" height="600" aria-hidden="true"></canvas>
     </div>
-    <div class="actions">
-        <button type="button" id="next-room-btn" class="btn btn-primary">Συνέχεια</button>
-        <button type="button" id="exit-game-btn" class="btn btn-secondary">Exit</button>
-    </div>
-    <p id="next-room-notice" class="room-notice">
-        🏛️ Βρίσκεστε ήδη στην τελική ζώνη (Πτέρυγα Denon — Δωμάτιο 3). Η συνέχεια της αποστολής έρχεται στην επόμενη φάση!
-    </p>
-</main>
+    <aside class="sidebar" aria-label="Εργαλεία και επικοινωνία ομάδας">
+        <div id="thermostat-slot"></div>
+        <div id="escape-timer-slot"></div>
+        <section class="journal-panel">
+            <h2>📜 Κοινό Ημερολόγιο</h2>
+            <ul id="journal-list"><li>Αναμονή συγχρονισμού σημειώσεων…</li></ul>
+        </section>
+        <div id="inventory-slot"></div>
+        <div id="chat-container"></div>
+    </aside>
+</div>
+<div class="legend-bar">
+    <span><b style="color:#e6c36a">[I]</b> Πληροφορίες Εκθέματος</span>
+    <span><b style="color:#ff4444">▮</b> Θερμικά λέιζερ</span>
+    <span id="denon-exit-hint">Αναζητήστε τη μυστική δίοδο πίσω από τις προθήκες.</span>
+</div>
+<div id="modals-root"></div>
 
+<script>window.CURRENT_ROOM_ID = 3;</script>
+<script src="apiClient.js"></script>
+<script src="js/playerMovement.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const nickname = localStorage.getItem('playerNickname')
-            || localStorage.getItem('nickname')
-            || localStorage.getItem('username');
-        const nameEl = document.getElementById('player-display-name');
-        if (nickname && nameEl) {
-            nameEl.textContent = nickname;
-        }
-
-        const nextRoomBtn = document.getElementById('next-room-btn');
-        const noticeEl = document.getElementById('next-room-notice');
-        if (nextRoomBtn && noticeEl) {
-            nextRoomBtn.addEventListener('click', () => {
-                noticeEl.style.display = 'block';
-            });
-        }
-
-        const exitBtn = document.getElementById('exit-game-btn');
-        if (exitBtn) {
-            exitBtn.addEventListener('click', () => {
-                window.location.href = 'profile.html';
-            });
-        }
-    });
+    // Η διαμόρφωση ανήκει μόνο στη Denon. Τα κοινά scripts παραμένουν ίδια.
+    roomConfig.roomId = 3;
+    roomConfig.alarmTriggered = true;
+    roomConfig.coOpPuzzle = null;
+    roomConfig.obstacles = [
+        { id: 'mona_lisa', x: 525, y: 95, width: 150, height: 65, label: 'Μόνα Λίζα', collected: false },
+        { id: 'coronation_napoleon', x: 515, y: 265, width: 175, height: 65, label: 'Στέψη του Ναπολέοντα', collected: false },
+        { id: 'winged_victory', x: 525, y: 430, width: 150, height: 65, label: 'Νίκη της Σαμοθράκης', collected: false },
+        { id: 'wedding_cana', x: 150, y: 130, width: 160, height: 65, label: 'Γάμος στην Κανά', collected: false },
+        { id: 'raft_medusa', x: 150, y: 400, width: 160, height: 65, label: 'Σχεδία της Μέδουσας', collected: false }
+    ];
+    roomConfig.doors = [];
+    playerState.x = 60;
+    playerState.y = 285;
+    playerState.direction = 'right';
 </script>
+<script src="js/sharedJournal.js"></script>
+<script src="js/gameSocket.js"></script>
+<script src="js/gameRenderer.js"></script>
+<script>
+    (() => {
+        isIntroAutoWalking = false;
+        const laserBarrier = { x: 385, y: 20, width: 30, height: 560 };
+        const exitDoor = {
+            id: 'denon-secret-exit', x: 780, y: 240, width: 20, height: 120,
+            locked: true, interactionRadius: 50,
+            label: 'Μυστική Δίοδος — Πίσω από τις Προθήκες της Denon'
+        };
+        const laserCanvas = document.getElementById('denon-lasers-overlay');
+        const laserCtx = laserCanvas.getContext('2d');
+        let exitRevealed = false;
+        let lastLaserState;
+        window.denonLasersDisabled = window.denonLasersDisabled === true;
+
+        function updateLasers() {
+            const disabled = window.denonLasersDisabled === true;
+            if (lastLaserState === disabled) return;
+            lastLaserState = disabled;
+            laserCanvas.hidden = disabled;
+            if (!laserCtx || disabled) return;
+            laserCtx.clearRect(0, 0, 800, 600);
+            laserCtx.fillStyle = 'rgba(255, 25, 45, 0.10)';
+            laserCtx.fillRect(laserBarrier.x, laserBarrier.y, laserBarrier.width, laserBarrier.height);
+            laserCtx.strokeStyle = '#ff334f';
+            laserCtx.lineWidth = 2;
+            laserCtx.shadowBlur = 12;
+            laserCtx.shadowColor = '#ff173b';
+            laserCtx.beginPath();
+            for (let x = 388; x <= 412; x += 12) {
+                laserCtx.moveTo(x, 20); laserCtx.lineTo(x, 580);
+            }
+            for (let y = 30; y < 580; y += 30) {
+                laserCtx.moveTo(385, y); laserCtx.lineTo(415, y + 20);
+            }
+            laserCtx.stroke();
+        }
+
+        // Τοπική επέκταση των collisions, χωρίς αλλαγή στο playerMovement.js.
+        const baseCheckCollision = checkCollision;
+        checkCollision = function (x, y, size = playerState.size, config = roomConfig) {
+            if (config === roomConfig && window.denonLasersDisabled !== true &&
+                isRectColliding({ x, y, width: size, height: size }, laserBarrier)) return true;
+            return baseCheckCollision(x, y, size, config);
+        };
+
+        const baseRenderGame = renderGame;
+        renderGame = function () {
+            updateLasers();
+            return baseRenderGame();
+        };
+
+        function revealExit() {
+            if (exitRevealed) return;
+            exitRevealed = true;
+            roomConfig.doors.push(exitDoor);
+            document.getElementById('denon-exit-hint').textContent = exitDoor.label;
+            renderGame();
+        }
+
+        window.getNearbyDoor = function (state = playerState, config = roomConfig) {
+            if (!exitRevealed || !state || config !== roomConfig) return null;
+            const reach = exitDoor.interactionRadius;
+            return isRectColliding({
+                x: state.x - reach, y: state.y - reach,
+                width: state.size + 2 * reach, height: state.size + 2 * reach
+            }, exitDoor) ? exitDoor : null;
+        };
+
+        window.addEventListener('lasers:disabled', () => {
+            window.denonLasersDisabled = true;
+            updateLasers();
+            renderGame();
+        });
+        window.addEventListener('qr:all-found', revealExit);
+        window.addEventListener('missions:updated', event => {
+            const state = event.detail;
+            if (!state || Number(state.roomId) !== 3 || !Array.isArray(state.missions)) return;
+            const lasers = state.missions.find(mission => mission.id === 'denon-m1-lasers');
+            const qr = state.missions.find(mission => mission.id === 'denon-m2-qr');
+            if (lasers) window.denonLasersDisabled = Boolean(lasers.completed);
+            if (qr && qr.completed) revealExit();
+            if (qr && !qr.completed && exitRevealed) {
+                exitRevealed = false;
+                exitDoor.locked = true;
+                roomConfig.doors = roomConfig.doors.filter(door => door !== exitDoor);
+                document.getElementById('denon-exit-hint').textContent = 'Αναζητήστε τη μυστική δίοδο πίσω από τις προθήκες.';
+            }
+            renderGame();
+        });
+        window.addEventListener('denon:escaped', () => {
+            revealExit();
+            exitDoor.locked = false;
+            renderGame();
+        });
+        window.addEventListener('denon:reset', () => {
+            window.denonLasersDisabled = false;
+            exitRevealed = false;
+            exitDoor.locked = true;
+            roomConfig.doors = roomConfig.doors.filter(door => door !== exitDoor);
+            document.getElementById('denon-exit-hint').textContent = 'Αναζητήστε τη μυστική δίοδο πίσω από τις προθήκες.';
+            // Η επανάληψη επιστρέφει τον τοπικό παίκτη στην πλευρά εισόδου.
+            playerState.x = 60; playerState.y = 285; playerState.direction = 'right';
+            if (typeof gameSocket !== 'undefined') gameSocket.sendMove(playerState);
+            renderGame();
+        });
+
+        // Αλλαγή μόνο του συμφωνημένου flag πρέπει επίσης να σβήνει το overlay.
+        const laserWatcher = window.setInterval(updateLasers, 100);
+        window.addEventListener('pagehide', () => window.clearInterval(laserWatcher), { once: true });
+        renderGame();
+    })();
+</script>
+<script src="js/gameChatAndExit.js"></script>
+<script>
+    // Μετακίνηση των υπαρχόντων κόμβων: διατηρούνται όλοι οι listeners του chat/exit.
+    for (const id of ['live-chat-widget', 'game-exit-btn']) {
+        const element = document.getElementById(id);
+        if (element) document.getElementById('chat-container').appendChild(element);
+    }
+</script>
+<script src="js/playerColors.js" defer></script>
+<script src="js/exhibitSearchBar.js" defer></script>
+<script src="js/inventoryPanel.js" defer></script>
+<script src="js/exhibitModal.js" defer></script>
+<script src="js/missionsHud.js" defer></script>
+<script src="js/thermostatWidget.js" defer></script>
+<script src="js/denonQrScanner.js" defer></script>
+<script src="js/denonEscapeTimer.js" defer></script>
+<script src="js/denonEndings.js" defer></script>
 </body>
 </html>

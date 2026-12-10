@@ -28,14 +28,35 @@ public class MissionController {
     }
 
     @PostMapping("/{missionId}/complete")
-    public ResponseEntity<?> completeMission(@PathVariable String missionId) {
-        return missionService.completeMission(missionId)
+    public ResponseEntity<?> completeMission(
+            @PathVariable String missionId,
+            @RequestParam(required = false) Integer roomId
+    ) {
+        var result = roomId == null
+                ? missionService.completeMission(missionId)
+                : missionService.completeMission(missionId, roomId);
+
+        return result
                 .map(updated -> {
-                    int roomId = updated.getRoomId() != null ? updated.getRoomId() : 1;
-                    List<MissionDto> all = missionService.getMissionsByRoom(roomId);
+                    int updatedRoomId = updated.getRoomId() != null
+                            ? updated.getRoomId()
+                            : 1;
+                    List<MissionDto> all =
+                            missionService.getMissionsByRoom(updatedRoomId);
                     movementHandler.broadcastMissionUpdated(updated, all);
-                    return ResponseEntity.ok(Map.of("mission", updated, "missions", all));
+                    return ResponseEntity.ok(
+                            Map.of("mission", updated, "missions", all)
+                    );
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/room3/reset")
+    public ResponseEntity<List<MissionDto>> resetRoom3Missions() {
+        List<MissionDto> missions = missionService.resetRoom3Missions();
+        if (!missions.isEmpty()) {
+            movementHandler.broadcastMissionUpdated(missions.get(0), missions);
+        }
+        return ResponseEntity.ok(missions);
     }
 }

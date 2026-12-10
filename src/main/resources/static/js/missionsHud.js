@@ -3,6 +3,11 @@
     let modalOpenedOnce = false;
     let hudVisible = false;
     let focusedMissionId = null;
+    let newestFetch = 0;
+    let missionEpoch = 0;
+    let denonResetPending = false;
+    let denonWrites = Promise.resolve();
+    let pollingTimer = null;
 
     function getCurrentRoomId() {
         if (typeof window.CURRENT_ROOM_ID === 'number' && window.CURRENT_ROOM_ID > 0) {
@@ -57,7 +62,7 @@
         if (roomId === 3) {
             return {
                 title: '🚨 ΠΡΩΤΟΚΟΛΛΟ ΑΣΦΑΛΕΙΑΣ — ΠΤΕΡΥΓΑ DENON',
-                subtitle: 'Ολοκληρώστε τις τελικές αποστολές της Πτέρυγας Denon για να δραπετεύσετε από το μουσείο:'
+                subtitle: 'Η αίθουσα είναι παγιδευμένη με λέιζερ και η ασφάλεια περικυκλώνει το κτίριο:'
             };
         }
         return {
@@ -68,16 +73,19 @@
 
     async function fetchMissions() {
         const roomId = getCurrentRoomId();
+        if (roomId === 3 && denonResetPending) return;
+        const requestId = ++newestFetch;
+        const epoch = missionEpoch;
         try {
             const res = await fetch(`/api/missions?roomId=${roomId}`, {
                 headers: getAuthHeaders()
             });
             if (!res.ok) return;
             const data = await res.json();
+            if (requestId !== newestFetch || epoch !== missionEpoch) return;
+            if (roomId === 3 && denonResetPending) return;
             if (Array.isArray(data)) {
-                missions = data;
-                if (hudVisible) renderHud();
-                updateOpenModalIfAny();
+                applyMissionUpdate({ roomId, missions: data });
             }
         } catch (err) {
             console.error('Αποτυχία φόρτωσης αποστολών:', err);
@@ -227,20 +235,112 @@
         backdrop.appendChild(buildModalContent(backdrop));
     }
 
+    function getMissionRoom(mission) {
+        const explicit = Number(mission && mission.roomId);
+        if (Number.isInteger(explicit) && explicit > 0) return explicit;
+        const id = mission && (mission.id || mission.missionId) || '';
+        if (id.startsWith('denon-')) return 3;
+        if (id.startsWith('sully-')) return 2;
+        if (id.startsWith('mission-')) return 1;
+        return null;
+    }
+
     function applyMissionUpdate(payload) {
         if (!payload) return;
+        const roomId = getCurrentRoomId();
+        const explicitRoom = Number(payload.roomId);
+        if (Number.isInteger(explicitRoom) && explicitRoom > 0 && explicitRoom !== roomId) return;
+
+        let changed = false;
         if (Array.isArray(payload.missions)) {
-            missions = payload.missions;
+            const current = payload.missions.filter(mission =>
+                getMissionRoom(mission) === roomId
+                || (getMissionRoom(mission) === null
+                    && missions.some(existing => existing.id === mission.id))
+            );
+            if (payload.missions.length > 0 && current.length === 0) return;
+            if (payload.missions.length === 0 && explicitRoom !== roomId) return;
+            changed = JSON.stringify(missions) !== JSON.stringify(current);
+            missions = current;
         } else if (payload.mission && payload.mission.id) {
+            if (getMissionRoom(payload.mission) !== null
+                && getMissionRoom(payload.mission) !== roomId) return;
             const target = missions.find(m => m.id === payload.mission.id);
-            if (target) target.completed = Boolean(payload.mission.completed);
+            if (target) {
+                const completed = Boolean(payload.mission.completed);
+                changed = target.completed !== completed;
+                target.completed = completed;
+            }
         } else if (payload.missionId) {
             const target = missions.find(m => m.id === payload.missionId);
-            if (target) target.completed = true;
+            if (target) {
+                changed = !target.completed;
+                target.completed = true;
+            }
         }
+        if (!changed) return;
+        // Η σελίδα συγχρονίζει και τον χάρτη από την κατάσταση του server.
+        window.dispatchEvent(new CustomEvent('missions:updated', {
+            detail: { roomId, missions: missions.map(mission => ({ ...mission })) }
+        }));
         if (hudVisible) renderHud();
         updateOpenModalIfAny();
     }
+
+    function queueDenonWrite(action) {
+        denonWrites = denonWrites.then(action).catch(error => {
+            console.error('Αποτυχία ενημέρωσης αποστολών Denon:', error);
+        });
+        return denonWrites;
+    }
+
+    function completeDenonMission(missionId) {
+        if (getCurrentRoomId() !== 3 || denonResetPending) return;
+        return queueDenonWrite(async () => {
+            if (denonResetPending) return;
+            const response = await fetch(
+                `/api/missions/${encodeURIComponent(missionId)}/complete?roomId=3`,
+                { method: 'POST', headers: getAuthHeaders() }
+            );
+            if (!response.ok) throw new Error(`Mission update HTTP ${response.status}`);
+            const payload = await response.json();
+            if (!denonResetPending) {
+                ++newestFetch;
+                applyMissionUpdate({ ...payload, roomId: 3 });
+            }
+        });
+    }
+
+    function resetDenonMissions() {
+        if (getCurrentRoomId() !== 3 || denonResetPending) return;
+        denonResetPending = true;
+        ++missionEpoch;
+        ++newestFetch;
+        return queueDenonWrite(async () => {
+            try {
+                const response = await fetch('/api/missions/room3/reset', {
+                    method: 'POST', headers: getAuthHeaders()
+                });
+                if (!response.ok) throw new Error(`Mission reset HTTP ${response.status}`);
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error('Invalid mission reset response');
+                applyMissionUpdate({ roomId: 3, missions: data });
+            } finally {
+                denonResetPending = false;
+            }
+        });
+    }
+
+    window.addEventListener('lasers:disabled', () => {
+        completeDenonMission('denon-m1-lasers');
+    });
+    window.addEventListener('qr:all-found', () => {
+        completeDenonMission('denon-m2-qr');
+    });
+    window.addEventListener('denon:escaped', () => {
+        if (getCurrentRoomId() === 3) fetchMissions();
+    });
+    window.addEventListener('denon:reset', resetDenonMissions);
 
     // Κλείσιμο modal με Escape σε όλα τα δωμάτια
     window.addEventListener('keydown', (e) => {
@@ -256,31 +356,40 @@
         openMissionsModal(false);
     });
 
-    // Αρχικοποίηση ανά δωμάτιο
-        document.addEventListener('DOMContentLoaded', async () => {
-            const roomId = getCurrentRoomId();
-            await fetchMissions();
+    // Αρχικοποίηση ανά δωμάτιο.
+    async function initializeMissionsHud() {
+        const roomId = getCurrentRoomId();
+        await fetchMissions();
+        pollingTimer = setInterval(fetchMissions, 3000);
 
-            // Περιοδικός έλεγχος σε ΟΛΑ τα δωμάτια για ζωντανή ενημέρωση κόκκινο -> πράσινο
-            setInterval(fetchMissions, 2000);
-
-            if (roomId >= 2) {
-                // Στα δωμάτια 2+ δεν υπάρχει cutscene συναγερμού — ανοίγουμε αμέσως το παράθυρο αποστολών
-                openMissionsModal(false);
-            } else {
-                const startBtn = document.getElementById('start-btn');
-                if (startBtn) {
-                    startBtn.addEventListener('click', () => openMissionsModal(false));
-                }
+        if (roomId >= 2) {
+            openMissionsModal(false);
+        } else {
+            const startBtn = document.getElementById('start-btn');
+            if (startBtn) {
+                startBtn.addEventListener('click', () => openMissionsModal(false));
             }
-        });
+        }
+        if (roomId === 3 && window.denonLasersDisabled === true) {
+            completeDenonMission('denon-m1-lasers');
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeMissionsHud, { once: true });
+    } else {
+        initializeMissionsHud();
+    }
+    window.addEventListener('pagehide', () => {
+        if (pollingTimer !== null) clearInterval(pollingTimer);
+    });
 
     // 2. Ζωντανή ενημέρωση από WebSocket Event Bus (αποστολές + Κοινό Ημερολόγιο)
     window.addEventListener('ws:message', (e) => {
         const msg = e.detail;
         if (!msg) return;
         if (msg.type === 'MISSION_UPDATED') {
-            applyMissionUpdate(msg);
+            if (getCurrentRoomId() !== 3 || !denonResetPending) applyMissionUpdate(msg);
         } else if (msg.type === 'journal_state' || msg.type === 'JOURNAL_UPDATED') {
             fetchMissions();
         }
