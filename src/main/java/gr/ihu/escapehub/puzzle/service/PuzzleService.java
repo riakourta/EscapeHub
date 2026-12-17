@@ -31,6 +31,7 @@ public class PuzzleService {
     private int denonTimerSeconds = 120;
     private boolean denonEscaped = false;
     private boolean denonCaptured = false;
+    private long denonCompletedAtEpochMs = 0L;
     public PuzzleService() {
         this(new ObjectMapper(), new JournalService(), null);
     }
@@ -369,11 +370,13 @@ public class PuzzleService {
         if (denonConsoleUnlocked && !denonEscaped && !denonCaptured) {
             if (distinctPairFound && remainingSeconds > 0) {
                 denonEscaped = true;
+                denonCompletedAtEpochMs = System.currentTimeMillis();
                 if (eventPublisher != null) {
                     eventPublisher.publishEvent(new DoorUnlockedEvent("denon-wing", "escaped"));
                 }
             } else if (remainingSeconds == 0) {
                 denonCaptured = true;
+                denonCompletedAtEpochMs = System.currentTimeMillis();
             }
         }
 
@@ -387,12 +390,15 @@ public class PuzzleService {
         response.put("doorUnlocked", denonEscaped);
         response.put("has1863", has1863);
         response.put("has3715", has3715);
+        response.put("startedAtEpochMs", denonTimerStartedAtEpochMs);
+        response.put("completedAtEpochMs", denonCompletedAtEpochMs);
         return response;
     }
 
     public synchronized void resetRoom3() {
         denonConsoleUnlocked = false;
         denonTimerStartedAtEpochMs = 0L;
+        denonCompletedAtEpochMs = 0L;
         denonEscaped = false;
         denonCaptured = false;
     }

@@ -156,6 +156,13 @@
         overlay.querySelector('#denon-capture-lobby-btn').addEventListener('click', goToLobby);
     }
 
+    function getAuthHeaders() {
+        const token = localStorage.getItem('jwtToken');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        return headers;
+    }
+
     // 3. Επαναφορά Δωματίου 3
     async function resetRoom() {
         const endpoints = [
@@ -166,7 +173,10 @@
 
         for (const url of endpoints) {
             try {
-                const res = await fetch(url, { method: 'POST' });
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: getAuthHeaders()
+                });
                 if (!res.ok && res.status !== 404 && res.status !== 405) {
                     console.warn(`[DenonEndings] Reset warning for ${url}: HTTP ${res.status}`);
                 }
@@ -200,14 +210,17 @@
         showCapture();
     });
 
-    // WebSocket Event Bus (gameSocket.js -> ws:message)
+// WebSocket Event Bus (gameSocket.js -> ws:message)
     window.addEventListener('ws:message', (e) => {
         const msg = e.detail;
         if (!msg) return;
         const type = msg.type || msg.event || msg.action;
-        if (type === 'DOOR_UNLOCKED' || type === 'DENON_ESCAPED') {
+        const room = msg.roomId || msg.data?.roomId;
+        const isDenonMsg = !room || room === 3 || room === '3' || room === 'denon-wing';
+
+        if (isDenonMsg && (type === 'DOOR_UNLOCKED' || type === 'DENON_ESCAPED')) {
             showEscape({ remainingSeconds: msg.remainingSeconds ?? msg.data?.remainingSeconds });
-        } else if (type === 'DENON_CAPTURED') {
+        } else if (isDenonMsg && type === 'DENON_CAPTURED') {
             showCapture();
         }
     });
@@ -215,7 +228,9 @@
     // Έλεγχος τρέχουσας κατάστασης κατά τη φόρτωση (reload / late join)
     async function checkInitialState() {
         try {
-            const res = await fetch('/api/puzzles?roomId=3');
+            const res = await fetch('/api/puzzles?roomId=3', {
+                headers: getAuthHeaders()
+            });
             if (!res.ok) return;
             const data = await res.json();
             if (data && data.escaped === true) {
