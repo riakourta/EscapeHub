@@ -34,7 +34,7 @@
         }
 
         .hud {
-            width: 1126px; /* 800px canvas + 16px gap + 310px sidebar */
+            width: 1452px; /* 310px left-panel + 16px gap + 800px canvas + 16px gap + 310px sidebar */
             max-width: 100%;
             background: #0d0d14;
             border: 1px solid #262638;
@@ -121,7 +121,15 @@
         .sidebar > * { flex-shrink: 0; }
         .main-layout { max-width: 100%; overflow-x: auto; padding: 2px; }
         .sidebar { flex: 0 0 310px; overscroll-behavior: contain; }
-        #missions-hud-slot { max-height: 600px; overflow-y: auto; }
+        .left-panel {
+            width: 310px;
+            flex: 0 0 310px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .left-panel > * { flex-shrink: 0; }
+        #missions-hud-slot { max-height: none; overflow-y: visible; }
         .journal-panel { min-height: 150px; max-height: 240px; overflow-y: auto; }
         #chat-container { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         body[data-room-id="3"] #chat-container #live-chat-widget {
@@ -187,16 +195,18 @@
     <b>Πτέρυγα Denon — Τελική Ζώνη</b> |
     Κίνηση: ⬆️ ⬇️ ⬅️ ➡️ | Πλησιάστε ένα έκθεμα και πατήστε <b>I</b> για Πληροφορίες
 </div>
-<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1126px; max-width: 100%;"></div>
+<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1452px; max-width: 100%;"></div>
 <div class="main-layout">
-    <div id="missions-hud-slot"></div>
+    <aside class="left-panel" aria-label="Αποστολές και Θερμοστάτης">
+        <div id="missions-hud-slot"></div>
+        <div id="thermostat-slot"></div>
+    </aside>
     <div id="game-wrapper">
         <canvas id="museumCanvas" width="800" height="600" aria-label="Χάρτης της Πτέρυγας Denon"></canvas>
         <div id="darkness" class="darkness-overlay alarm-active"></div>
         <canvas id="denon-lasers-overlay" width="800" height="600" aria-hidden="true"></canvas>
     </div>
     <aside class="sidebar" aria-label="Εργαλεία και επικοινωνία ομάδας">
-        <div id="thermostat-slot"></div>
         <div id="escape-timer-slot"></div>
         <section class="journal-panel">
             <h2>📜 Κοινό Ημερολόγιο</h2>
