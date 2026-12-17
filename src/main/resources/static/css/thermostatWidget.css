@@ -189,3 +189,11 @@
     font-weight: 600;
     line-height: 1.35;
 }
+
+/* Denon: προσαρμογή στη στήλη των 230px χωρίς αλλαγή σε άλλα δωμάτια. */
+.room-denon .thermostat-widget { min-width: 0; max-width: 100%; }
+.room-denon .thermostat-header { flex-wrap: wrap; }
+.room-denon .thermostat-title { min-width: 0; overflow-wrap: anywhere; }
+.room-denon .thermostat-form { flex-wrap: wrap; }
+.room-denon .thermostat-input { flex: 1 1 90px; width: 100%; max-width: 100%; }
+.room-denon .thermostat-submit-btn { max-width: 100%; white-space: normal; }
