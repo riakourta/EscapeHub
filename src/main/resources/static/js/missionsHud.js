@@ -365,8 +365,19 @@
     });
 
     // Αρχική φόρτωση (μία φορά ανά δωμάτιο — οι επόμενες ενημερώσεις έρχονται από WebSocket)
+    // Αρχική φόρτωση (μία φορά ανά δωμάτιο — οι επόμενες ενημερώσεις έρχονται από WebSocket)
     async function initializeMissionsHud() {
         const roomId = getCurrentRoomId();
+
+        try {
+            await fetch(`/api/progress/${roomId}/start`, {
+                method: 'POST',
+                headers: getAuthHeaders()
+            });
+        } catch (err) {
+            console.warn('Αποτυχία καταγραφής έναρξης δωματίου:', err);
+        }
+
         await fetchMissions();
 
         if (roomId >= 2) {

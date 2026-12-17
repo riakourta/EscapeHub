@@ -316,6 +316,23 @@
             actionLink.href = mission.url;
             actionLink.textContent = meta.buttonLabel;
 
+            if (mission.status === 'NOT_STARTED') {
+                actionLink.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    try {
+                        await fetch(`${PROGRESS_ENDPOINT}/${mission.roomId}/start`, {
+                            method: 'POST',
+                            headers: getAuthHeaders()
+                        });
+                    } catch (_) {
+                        // Η μετάβαση συνεχίζεται κανονικά και το missionsHud.js ξαναπροσπαθεί το /start
+                    }
+                    window.location.href = mission.url;
+                });
+            }
+
+
+
             footer.appendChild(actionLink);
             card.append(top, title, progressBlock, metaList, footer);
             grid.appendChild(card);
