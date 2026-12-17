@@ -2,8 +2,10 @@
 
 const ExhibitInspector = (() => {
     const exhibitsById = new Map();
+    const inspectedDenonStates = new Map(); // exhibitId -> 'verified' | 'decoy'
     let isLoaded = false;
     let activeExhibitId = null;
+    let activeQrObserver = null;
     let denonLasersDisabled = Boolean(typeof window !== 'undefined' && window.denonLasersDisabled);
 
     function getAuthHeaders() {
@@ -37,6 +39,76 @@ const ExhibitInspector = (() => {
             }
         }
         return 1;
+    }
+
+    function sanitizeSullyDate(dateText) {
+        if (!dateText) return 'Άγνωστη';
+        const cleaned = String(dateText)
+            .replace(/\s*\([^)]*(?:ανακαλ[υύ]φθ|ανασκαφ|μεταφορ[αά]|discovered|découvert)[^)]*\)/gi, '')
+            .trim();
+        return cleaned || 'Άγνωστη';
+    }
+
+    function getDenonExhibitState(exhibitId) {
+        if (!exhibitId) return 'unlocked';
+        if (window.DenonQrScanner && typeof window.DenonQrScanner.getStatus === 'function') {
+            const status = window.DenonQrScanner.getStatus();
+            if (status && Array.isArray(status.scannedIds) && status.scannedIds.includes(exhibitId)) {
+                inspectedDenonStates.set(exhibitId, 'verified');
+                return 'verified';
+            }
+        }
+        return inspectedDenonStates.get(exhibitId) || 'unlocked';
+    }
+
+    function applyDenonStateToModal(cardEl, badgeEl, state) {
+        if (!cardEl || !badgeEl) return;
+
+        cardEl.classList.remove('state-locked', 'state-unlocked', 'state-inspected', 'state-decoy');
+        badgeEl.classList.remove('state-locked', 'state-unlocked', 'state-inspected', 'state-decoy');
+
+        if (state === 'verified') {
+            cardEl.classList.add('state-inspected');
+            badgeEl.classList.add('state-inspected');
+            badgeEl.textContent = '✔ ΕΛΕΓΜΕΝΟ — QR Επαληθεύτηκε';
+        } else if (state === 'decoy') {
+            cardEl.classList.add('state-inspected', 'state-decoy');
+            badgeEl.classList.add('state-inspected', 'state-decoy');
+            badgeEl.textContent = '⚠ ΕΛΕΓΜΕΝΟ — Παγίδα (Decoy)';
+        } else {
+            cardEl.classList.add('state-unlocked');
+            badgeEl.classList.add('state-unlocked');
+            badgeEl.textContent = '🔓 ΞΕΚΛΕΙΔΩΜΕΝΟ — Έτοιμο για Έλεγχο';
+        }
+    }
+
+    function observeQrResultForState(qrContainer, exhibitId, cardEl, stateBadgeEl) {
+        if (activeQrObserver) {
+            activeQrObserver.disconnect();
+            activeQrObserver = null;
+        }
+        if (!qrContainer || typeof MutationObserver === 'undefined') return;
+
+        const syncFromDom = () => {
+            const resultEl = qrContainer.querySelector('.denon-qr-result');
+            if (!resultEl) return;
+            if (resultEl.classList.contains('denon-qr-result--valid')) {
+                inspectedDenonStates.set(exhibitId, 'verified');
+                applyDenonStateToModal(cardEl, stateBadgeEl, 'verified');
+            } else if (resultEl.classList.contains('denon-qr-result--decoy')) {
+                inspectedDenonStates.set(exhibitId, 'decoy');
+                applyDenonStateToModal(cardEl, stateBadgeEl, 'decoy');
+            }
+        };
+
+        activeQrObserver = new MutationObserver(syncFromDom);
+        activeQrObserver.observe(qrContainer, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class']
+        });
+        syncFromDom();
     }
 
     async function loadExhibitsFromApi() {
@@ -173,6 +245,10 @@ const ExhibitInspector = (() => {
     }
 
     function closeModal() {
+        if (activeQrObserver) {
+            activeQrObserver.disconnect();
+            activeQrObserver = null;
+        }
         const root = document.getElementById('modals-root');
         if (root) {
             const existing = root.querySelector('.exhibit-modal-backdrop');
@@ -202,21 +278,31 @@ const ExhibitInspector = (() => {
         });
 
         const card = document.createElement('div');
-        card.className = 'exhibit-modal-card denon-laser-warning-card';
+        card.className = 'exhibit-modal-card denon-laser-warning-card state-locked';
 
         const header = document.createElement('div');
         header.className = 'exhibit-modal-header';
 
         const titleWrap = document.createElement('div');
+        const badgesRow = document.createElement('div');
+        badgesRow.className = 'exhibit-badges-row';
+
         const badge = document.createElement('span');
         badge.className = 'exhibit-category-badge';
         badge.textContent = 'Πτέρυγα Denon • Σύστημα Ασφαλείας';
 
+        const stateBadge = document.createElement('span');
+        stateBadge.className = 'exhibit-state-badge state-locked';
+        stateBadge.textContent = '🔒 ΚΛΕΙΔΩΜΕΝΟ — Λέιζερ Ενεργά';
+
+        badgesRow.appendChild(badge);
+        badgesRow.appendChild(stateBadge);
+
         const title = document.createElement('h2');
         title.className = 'exhibit-modal-title';
-        title.textContent = '🚨 Ενεργό Πλέγμα Θερμικών Λέιζερ';
+        title.textContent = 'Ενεργό Πλέγμα Θερμικών Λέιζερ';
 
-        titleWrap.appendChild(badge);
+        titleWrap.appendChild(badgesRow);
         titleWrap.appendChild(title);
 
         const closeBtn = document.createElement('button');
@@ -229,13 +315,24 @@ const ExhibitInspector = (() => {
         header.appendChild(titleWrap);
         header.appendChild(closeBtn);
 
+        const warningPanel = document.createElement('div');
+        warningPanel.className = 'denon-laser-warning-panel';
+
         const warningText = document.createElement('p');
         warningText.className = 'denon-laser-warning-text';
         warningText.textContent =
-            '🚨 Το πλέγμα θερμικών λέιζερ είναι ενεργό! Βαθμονομήστε πρώτα τον Θερμοστάτη της Denon για να πλησιάσετε τα εκθέματα.';
+            '🚨 Η πρόσβαση στην προθήκη εμποδίζεται από το ενεργό πλέγμα υπέρυθρων λέιζερ.';
+
+        const warningHint = document.createElement('p');
+        warningHint.className = 'denon-laser-warning-hint';
+        warningHint.textContent =
+            'Ρυθμίστε πρώτα τον Θερμοστάτη της αίθουσας για να απενεργοποιήσετε το πλέγμα και επιστρέψτε για έλεγχο της σφραγίδας QR.';
+
+        warningPanel.appendChild(warningText);
+        warningPanel.appendChild(warningHint);
 
         card.appendChild(header);
-        card.appendChild(warningText);
+        card.appendChild(warningPanel);
         backdrop.appendChild(card);
         root.appendChild(backdrop);
     }
@@ -246,6 +343,10 @@ const ExhibitInspector = (() => {
 
         closeModal();
         activeExhibitId = exhibit.id;
+
+        const roomId = getCurrentRoomId();
+        const isDenon = roomId === 3;
+        const isSully = roomId === 2;
 
         const backdrop = document.createElement('div');
         backdrop.className = 'exhibit-modal-backdrop';
@@ -264,15 +365,27 @@ const ExhibitInspector = (() => {
         header.className = 'exhibit-modal-header';
 
         const titleWrap = document.createElement('div');
+        const badgesRow = document.createElement('div');
+        badgesRow.className = 'exhibit-badges-row';
+
         const badge = document.createElement('span');
         badge.className = 'exhibit-category-badge';
         badge.textContent = exhibit.category || 'Έκθεμα Μουσείου';
+        badgesRow.appendChild(badge);
+
+        let denonStateBadge = null;
+        if (isDenon) {
+            denonStateBadge = document.createElement('span');
+            denonStateBadge.className = 'exhibit-state-badge';
+            badgesRow.appendChild(denonStateBadge);
+            applyDenonStateToModal(card, denonStateBadge, getDenonExhibitState(exhibit.id));
+        }
 
         const title = document.createElement('h2');
         title.className = 'exhibit-modal-title';
         title.textContent = exhibit.name || exhibit.label;
 
-        titleWrap.appendChild(badge);
+        titleWrap.appendChild(badgesRow);
         titleWrap.appendChild(title);
 
         const closeBtn = document.createElement('button');
@@ -286,7 +399,7 @@ const ExhibitInspector = (() => {
         header.appendChild(closeBtn);
         card.appendChild(header);
 
-        // Εικόνα + Βασικά Πεδία (Όνομα εκθέματος, Καλλιτέχνης, Ημερομηνία)
+        // Εικόνα + Βασικά Πεδία (Όνομα εκθέματος, Καλλιτέχνης, Περίοδος)
         const bodyGrid = document.createElement('div');
         bodyGrid.className = 'exhibit-body-grid';
 
@@ -315,10 +428,13 @@ const ExhibitInspector = (() => {
         const metaList = document.createElement('div');
         metaList.className = 'exhibit-meta-list';
 
+        const dateLabel = isSully ? 'Περίοδος Δημιουργίας' : 'Ημερομηνία / Περίοδος';
+        const dateValue = isSully ? sanitizeSullyDate(exhibit.date) : (exhibit.date || 'Άγνωστη');
+
         const fields = [
             { label: 'Όνομα Εκθέματος', value: exhibit.name || exhibit.label },
             { label: 'Καλλιτέχνης / Δημιουργός', value: exhibit.artist || 'Άγνωστος' },
-            { label: 'Ημερομηνία / Περίοδος', value: exhibit.date || 'Άγνωστη' }
+            { label: dateLabel, value: dateValue }
         ];
 
         for (const field of fields) {
@@ -454,13 +570,14 @@ const ExhibitInspector = (() => {
             card.appendChild(cluesSection);
         }
 
-        // Ενότητα QR Code Πτέρυγας Denon (Δωμάτιο 3 — φιλοξενία widget Ατόμου 2)
-        if (getCurrentRoomId() === 3 || exhibit.hasQrCode) {
+        // Ενότητα QR Code Πτέρυγας Denon (μόνο Δωμάτιο 3)
+        if (isDenon && exhibit.hasQrCode) {
             const qrContainer = document.createElement('div');
             qrContainer.className = 'denon-qr-slot';
 
             if (window.DenonQrScanner && typeof window.DenonQrScanner.renderWidget === 'function') {
                 window.DenonQrScanner.renderWidget(qrContainer, exhibit);
+                observeQrResultForState(qrContainer, exhibit.id, card, denonStateBadge);
             } else if (exhibit.qrPayload) {
                 const fallbackWrap = document.createElement('div');
                 fallbackWrap.className = 'denon-qr-fallback';
