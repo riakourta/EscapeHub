@@ -7,7 +7,6 @@
     let missionEpoch = 0;
     let denonResetPending = false;
     let denonWrites = Promise.resolve();
-    let pollingTimer = null;
 
     function getCurrentRoomId() {
         if (typeof window.CURRENT_ROOM_ID === 'number' && window.CURRENT_ROOM_ID > 0) {
@@ -209,7 +208,9 @@
             await fetchMissions();
         }
 
-        const root = document.getElementById('modals-root') || document.body;
+        // Προσάρτηση απευθείας στο document.body (όχι στο #modals-root)
+        // ώστε το denonQrScanner.js να μην εισάγει QR code μέσα στο modal των αποστολών.
+        const root = document.body;
         if (!root) return;
 
         const existing = document.getElementById('missions-modal-backdrop');
@@ -238,7 +239,7 @@
     function getMissionRoom(mission) {
         const explicit = Number(mission && mission.roomId);
         if (Number.isInteger(explicit) && explicit > 0) return explicit;
-        const id = mission && (mission.id || mission.missionId) || '';
+        const id = (mission && (mission.id || mission.missionId)) || '';
         if (id.startsWith('denon-')) return 3;
         if (id.startsWith('sully-')) return 2;
         if (id.startsWith('mission-')) return 1;
@@ -272,10 +273,15 @@
                 target.completed = completed;
             }
         } else if (payload.missionId) {
+            const inferredRoom = getMissionRoom({ id: payload.missionId, roomId: payload.roomId });
+            if (inferredRoom !== null && inferredRoom !== roomId) return;
             const target = missions.find(m => m.id === payload.missionId);
             if (target) {
-                changed = !target.completed;
-                target.completed = true;
+                const completed = typeof payload.completed === 'boolean'
+                    ? payload.completed
+                    : true;
+                changed = target.completed !== completed;
+                target.completed = completed;
             }
         }
         if (!changed) return;
@@ -338,7 +344,9 @@
         completeDenonMission('denon-m2-qr');
     });
     window.addEventListener('denon:escaped', () => {
-        if (getCurrentRoomId() === 3) fetchMissions();
+        if (getCurrentRoomId() === 3 && !missions.some(m => m.id === 'denon-m3-escape' && m.completed)) {
+            fetchMissions();
+        }
     });
     window.addEventListener('denon:reset', resetDenonMissions);
 
@@ -356,11 +364,10 @@
         openMissionsModal(false);
     });
 
-    // Αρχικοποίηση ανά δωμάτιο.
+    // Αρχική φόρτωση (μία φορά ανά δωμάτιο — οι επόμενες ενημερώσεις έρχονται από WebSocket)
     async function initializeMissionsHud() {
         const roomId = getCurrentRoomId();
         await fetchMissions();
-        pollingTimer = setInterval(fetchMissions, 3000);
 
         if (roomId >= 2) {
             openMissionsModal(false);
@@ -380,25 +387,24 @@
     } else {
         initializeMissionsHud();
     }
-    window.addEventListener('pagehide', () => {
-        if (pollingTimer !== null) clearInterval(pollingTimer);
-    });
 
-    // 2. Ζωντανή ενημέρωση από WebSocket Event Bus (αποστολές + Κοινό Ημερολόγιο)
+    // 2. Ζωντανή ενημέρωση αποκλειστικά από WebSocket (MISSION_UPDATED)
     window.addEventListener('ws:message', (e) => {
         const msg = e.detail;
-        if (!msg) return;
-        if (msg.type === 'MISSION_UPDATED') {
-            if (getCurrentRoomId() !== 3 || !denonResetPending) applyMissionUpdate(msg);
-        } else if (msg.type === 'journal_state' || msg.type === 'JOURNAL_UPDATED') {
-            fetchMissions();
+        if (!msg || msg.type !== 'MISSION_UPDATED') return;
+        if (getCurrentRoomId() !== 3 || !denonResetPending) {
+            applyMissionUpdate(msg);
         }
     });
 
     // 3. Ζωντανή ενημέρωση από puzzle:solved
     window.addEventListener('puzzle:solved', (e) => {
         if (e.detail && e.detail.missionId) {
-            applyMissionUpdate({ missionId: e.detail.missionId });
+            applyMissionUpdate({
+                missionId: e.detail.missionId,
+                roomId: e.detail.roomId,
+                completed: true
+            });
         } else {
             fetchMissions();
         }

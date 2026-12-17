@@ -1,11 +1,14 @@
 package gr.ihu.escapehub.mission.controller;
 
+import gr.ihu.escapehub.inventory.service.InventoryService;
 import gr.ihu.escapehub.mission.dto.MissionDto;
 import gr.ihu.escapehub.mission.service.MissionService;
 import gr.ihu.escapehub.movement.handler.MovementHandler;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -58,5 +61,16 @@ public class MissionController {
             movementHandler.broadcastMissionUpdated(missions.get(0), missions);
         }
         return ResponseEntity.ok(missions);
+    }
+
+    @EventListener
+    public void onJournalUpdated(InventoryService.JournalUpdatedEvent event) {
+        List<MissionDto> newlyCompleted = missionService.evaluateMissionsAfterJournalUpdate();
+        Map<Integer, List<MissionDto>> snapshotByRoom = new HashMap<>();
+        for (MissionDto updated : newlyCompleted) {
+            int roomId = updated.getRoomId() != null ? updated.getRoomId() : 1;
+            List<MissionDto> all = snapshotByRoom.computeIfAbsent(roomId, missionService::getMissionsByRoom);
+            movementHandler.broadcastMissionUpdated(updated, all);
+        }
     }
 }
