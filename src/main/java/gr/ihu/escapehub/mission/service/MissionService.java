@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import gr.ihu.escapehub.journal.dto.JournalEntry;
 import gr.ihu.escapehub.journal.service.JournalService;
 import gr.ihu.escapehub.mission.dto.MissionDto;
+import gr.ihu.escapehub.progress.service.ProgressService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,9 @@ public class MissionService {
     private final Map<Integer, Map<String, MissionDto>> missionsByRoom = new ConcurrentHashMap<>();
     private final Object room3Lock = new Object();
     private long room3JournalBaseline = 0;
+
+    @Autowired(required = false)
+    private ProgressService progressService;
 
     public MissionService(ObjectMapper objectMapper) {
         this(objectMapper, null);
@@ -86,6 +90,8 @@ public class MissionService {
             return List.of();
         }
 
+        syncCompletedFromDatabase(roomId, roomMap);
+
         if (roomId == 3) {
             synchronized (room3Lock) {
                 evaluateRoom3Missions(roomMap);
@@ -106,6 +112,36 @@ public class MissionService {
                 .sorted(Comparator.comparingInt(MissionDto::getOrder))
                 .map(MissionDto::copy)
                 .toList();
+    }
+
+    private void syncCompletedFromDatabase(int roomId, Map<String, MissionDto> roomMap) {
+        if (progressService == null) {
+            return;
+        }
+        Set<String> completedIds = progressService.getCompletedMissionIds(ProgressService.DEFAULT_TEAM_ID, roomId);
+        if (completedIds == null || completedIds.isEmpty()) {
+            return;
+        }
+        for (String missionId : completedIds) {
+            MissionDto mission = roomMap.get(missionId);
+            if (mission != null) {
+                synchronized (mission) {
+                    if (!mission.isCompleted()) {
+                        mission.setCompleted(true);
+                    }
+                }
+            }
+        }
+    }
+
+    private void persistMissionCompletion(int roomId, MissionDto mission) {
+        if (progressService == null || mission == null) {
+            return;
+        }
+        int resolvedRoomId = (mission.getRoomId() != null && mission.getRoomId() > 0)
+                ? mission.getRoomId()
+                : roomId;
+        progressService.recordMissionCompleted(ProgressService.DEFAULT_TEAM_ID, resolvedRoomId, mission.getId());
     }
 
     /**
@@ -290,6 +326,7 @@ public class MissionService {
         synchronized (mission) {
             if (!mission.isCompleted()) {
                 mission.setCompleted(true);
+                persistMissionCompletion(mission.getRoomId() != null ? mission.getRoomId() : 1, mission);
                 newlyCompleted.add(mission.copy());
             }
         }
@@ -350,6 +387,7 @@ public class MissionService {
                 }
                 synchronized (mission) {
                     mission.setCompleted(true);
+                    persistMissionCompletion(roomId, mission);
                     return Optional.of(mission.copy());
                 }
             }
@@ -361,6 +399,7 @@ public class MissionService {
         }
         synchronized (mission) {
             mission.setCompleted(true);
+            persistMissionCompletion(roomId, mission);
             return Optional.of(mission.copy());
         }
     }
@@ -375,6 +414,7 @@ public class MissionService {
                 }
                 synchronized (mission) {
                     mission.setCompleted(true);
+                    persistMissionCompletion(mission.getRoomId() != null ? mission.getRoomId() : 1, mission);
                     return Optional.of(mission.copy());
                 }
             }
