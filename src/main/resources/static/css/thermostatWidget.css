@@ -1,0 +1,191 @@
+/* Θερμοστάτης Denon — Ενιαίο στυλ με Αποστολές, Ημερολόγιο & Inventory */
+.thermostat-widget {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0d0d14;
+    border: 1px solid #262638;
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    color: #f1f5f9;
+    text-align: left;
+    transition: border-color 0.2s ease;
+}
+
+.thermostat-widget.is-unlocked {
+    border-color: rgba(0, 230, 118, 0.45);
+}
+
+.thermostat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #1f1f2e;
+}
+
+.thermostat-title {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #e6c36a;
+    letter-spacing: 0.3px;
+    line-height: 1.25;
+}
+
+.thermostat-status-badge {
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #1a1a28;
+    border: 1px solid rgba(255, 77, 77, 0.45);
+    color: #ff5c5c;
+    white-space: nowrap;
+}
+
+.thermostat-widget.is-unlocked .thermostat-status-badge {
+    background: #102119;
+    border-color: rgba(0, 230, 118, 0.45);
+    color: #00e676;
+}
+
+.thermostat-sensor-box {
+    background: #141422;
+    border: 1px solid #262638;
+    border-left: 3px solid #00d2ff;
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: #cbd5e1;
+}
+
+.thermostat-temp-value {
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #e6c36a;
+}
+
+.thermostat-fallback-tag {
+    font-size: 0.65rem;
+    color: #e6c36a;
+    background: #1a1a28;
+    border: 1px solid #2e2e44;
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+.thermostat-riddle {
+    margin: 0 0 8px 0;
+    padding: 6px 8px;
+    background: #141420;
+    border: 1px solid #262638;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    line-height: 1.38;
+    color: #94a3b8;
+}
+
+.thermostat-form {
+    display: flex;
+    gap: 5px;
+    align-items: stretch;
+}
+
+.thermostat-input {
+    flex: 1;
+    min-width: 0;
+    background: #141422;
+    border: 1px solid #2e2e44;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 0.76rem;
+    color: #f1f5f9;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Απόκρυψη των εργοστασιακών βελών του number input */
+.thermostat-input::-webkit-outer-spin-button,
+.thermostat-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.thermostat-input::placeholder {
+    color: #8b8fa3;
+}
+
+.thermostat-input:focus {
+    border-color: #e6c36a;
+}
+
+.thermostat-input:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.thermostat-submit-btn {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #0d0d14;
+    background: #00d2ff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s ease;
+}
+
+.thermostat-submit-btn:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.thermostat-submit-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.thermostat-feedback {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    line-height: 1.35;
+}
+
+.thermostat-feedback:empty {
+    display: none;
+}
+
+.thermostat-feedback.is-error {
+    color: #ff5c5c;
+}
+
+.thermostat-feedback.is-success {
+    color: #00e676;
+    font-weight: 600;
+}
+
+.thermostat-unlocked-banner {
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: #102119;
+    border: 1px solid #262638;
+    border-left: 3px solid #00e676;
+    border-radius: 4px;
+    color: #00e676;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
