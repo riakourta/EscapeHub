@@ -10,6 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -108,5 +109,44 @@ class PuzzleServiceTest {
         assertEquals(1, publishedEvents.size());
         assertEquals("2", publishedEvents.get(0).roomId());
         assertEquals("denon.html", publishedEvents.get(0).nextRoom());
+    }
+
+    @Test
+    void room3SamePlayerCannotEscapeAlone() {
+        puzzleService.unlockDenonConsole();
+        journalService.recordClue("1863", "rozalia");
+        journalService.recordClue("3715", "rozalia");
+
+        Map<String, Object> state = puzzleService.getRoom3State();
+        assertEquals(true, state.get("consoleUnlocked"));
+        assertEquals(true, state.get("has1863"));
+        assertEquals(true, state.get("has3715"));
+        assertEquals(false, state.get("escaped"));
+    }
+
+    @Test
+    void room3TwoDistinctPlayersEscapeWithinTimer() {
+        puzzleService.unlockDenonConsole();
+        journalService.recordClue("1863", "rozalia");
+        journalService.recordClue("3715", "eleftheria");
+
+        Map<String, Object> state = puzzleService.getRoom3State();
+        assertEquals(true, state.get("escaped"));
+        assertEquals(true, state.get("doorUnlocked"));
+        assertEquals(false, state.get("captured"));
+    }
+
+    @Test
+    void room3ResetClearsState() {
+        puzzleService.unlockDenonConsole();
+        journalService.recordClue("1863", "rozalia");
+        journalService.recordClue("3715", "eleftheria");
+        puzzleService.getRoom3State();
+
+        puzzleService.resetRoom3();
+        Map<String, Object> state = puzzleService.getRoom3State();
+        assertEquals(false, state.get("consoleUnlocked"));
+        assertEquals(false, state.get("escaped"));
+        assertEquals(false, state.get("captured"));
     }
 }

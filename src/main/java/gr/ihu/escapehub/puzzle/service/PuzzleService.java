@@ -23,9 +23,14 @@ public class PuzzleService {
     private final Map<String, Boolean> solvedById = new ConcurrentHashMap<>();
     private volatile boolean doorUnlocked = false;
     private final RoomPuzzlesConfigDto room2Config;
+    private final RoomPuzzlesConfigDto room3Config;
     private final Map<String, Boolean> room2SolvedById = new ConcurrentHashMap<>();
     private volatile boolean room2DoorUnlocked = false;
-
+    private boolean denonConsoleUnlocked = false;
+    private long denonTimerStartedAtEpochMs = 0L;
+    private int denonTimerSeconds = 120;
+    private boolean denonEscaped = false;
+    private boolean denonCaptured = false;
     public PuzzleService() {
         this(new ObjectMapper(), new JournalService(), null);
     }
@@ -43,10 +48,18 @@ public class PuzzleService {
             solvedById.put(p.id(), false);
         }
         this.room2Config = loadRoom2Config(mapper);
+        this.room3Config = loadRoom3Config(mapper);
+        if (room3Config.puzzles() != null && !room3Config.puzzles().isEmpty()) {
+            Integer cfgTimer = room3Config.puzzles().get(0).timerSeconds();
+            if (cfgTimer != null && cfgTimer > 0) {
+                this.denonTimerSeconds = cfgTimer;
+            }
+        }
         for (PuzzleConfigDto p : room2Config.puzzles()) {
             room2SolvedById.put(p.id(), false);
         }
     }
+
 
     private RoomPuzzlesConfigDto loadConfig(ObjectMapper mapper) {
         try (InputStream is = getClass().getResourceAsStream("/missions/room1_puzzles.json")) {
@@ -67,6 +80,16 @@ public class PuzzleService {
             return mapper.readValue(is, RoomPuzzlesConfigDto.class);
         } catch (Exception e) {
             throw new IllegalStateException("Σφάλμα φόρτωσης room2_puzzles.json", e);
+        }
+    }
+    private RoomPuzzlesConfigDto loadRoom3Config(ObjectMapper mapper) {
+        try (InputStream is = getClass().getResourceAsStream("/missions/room3_puzzles.json")) {
+            if (is == null) {
+                throw new IllegalStateException("Δεν βρέθηκε το missions/room3_puzzles.json");
+            }
+            return mapper.readValue(is, RoomPuzzlesConfigDto.class);
+        } catch (Exception e) {
+            throw new IllegalStateException("Σφάλμα φόρτωσης room3_puzzles.json", e);
         }
     }
 
@@ -293,5 +316,84 @@ public class PuzzleService {
             }
         }
         return false;
+    }
+    public synchronized Map<String, Object> unlockDenonConsole() {
+        if (!denonConsoleUnlocked && !denonEscaped && !denonCaptured) {
+            denonConsoleUnlocked = true;
+            denonTimerStartedAtEpochMs = System.currentTimeMillis();
+        }
+        return getRoom3State();
+    }
+
+    public synchronized Map<String, Object> getRoom3State() {
+        int remainingSeconds = denonTimerSeconds;
+        boolean has1863 = false;
+        boolean has3715 = false;
+
+        if (denonConsoleUnlocked && !denonEscaped && !denonCaptured) {
+            long elapsedSeconds = (System.currentTimeMillis() - denonTimerStartedAtEpochMs) / 1000L;
+            remainingSeconds = (int) Math.max(0L, denonTimerSeconds - elapsedSeconds);
+        } else if (denonCaptured) {
+            remainingSeconds = 0;
+        }
+
+        Set<String> playersWith1863 = new HashSet<>();
+        Set<String> playersWith3715 = new HashSet<>();
+
+        for (JournalEntry entry : journalService.getEntries()) {
+            if (entry == null || entry.message() == null) continue;
+            String author = entry.author() != null ? entry.author().trim().toLowerCase() : "";
+            String msg = entry.message();
+
+            if (msg.contains("1863")) {
+                has1863 = true;
+                if (!author.isBlank()) playersWith1863.add(author);
+            }
+            if (msg.contains("3715")) {
+                has3715 = true;
+                if (!author.isBlank()) playersWith3715.add(author);
+            }
+        }
+
+        boolean distinctPairFound = false;
+        for (String pA : playersWith1863) {
+            for (String pB : playersWith3715) {
+                if (!pA.equals(pB)) {
+                    distinctPairFound = true;
+                    break;
+                }
+            }
+            if (distinctPairFound) break;
+        }
+
+        if (denonConsoleUnlocked && !denonEscaped && !denonCaptured) {
+            if (distinctPairFound && remainingSeconds > 0) {
+                denonEscaped = true;
+                if (eventPublisher != null) {
+                    eventPublisher.publishEvent(new DoorUnlockedEvent("denon-wing", "escaped"));
+                }
+            } else if (remainingSeconds == 0) {
+                denonCaptured = true;
+            }
+        }
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("roomId", 3);
+        response.put("consoleUnlocked", denonConsoleUnlocked);
+        response.put("timerSeconds", denonTimerSeconds);
+        response.put("remainingSeconds", remainingSeconds);
+        response.put("escaped", denonEscaped);
+        response.put("captured", denonCaptured);
+        response.put("doorUnlocked", denonEscaped);
+        response.put("has1863", has1863);
+        response.put("has3715", has3715);
+        return response;
+    }
+
+    public synchronized void resetRoom3() {
+        denonConsoleUnlocked = false;
+        denonTimerStartedAtEpochMs = 0L;
+        denonEscaped = false;
+        denonCaptured = false;
     }
 }

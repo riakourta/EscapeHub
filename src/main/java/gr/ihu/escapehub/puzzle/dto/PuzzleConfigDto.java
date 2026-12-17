@@ -14,7 +14,9 @@ public record PuzzleConfigDto(
         boolean isFinal,
         List<String> requiredKeywords,
         Boolean requireDistinctPlayers,
-        String nextRoom
+        String nextRoom,
+        String riddleText,
+        Integer timerSeconds
 ) {
     public PuzzleConfigDto(
             String id,
@@ -28,7 +30,7 @@ public record PuzzleConfigDto(
             boolean isFinal
     ) {
         this(id, title, description, type, requiresDifferentPlayers, playerSize,
-                plates, acceptedSolutions, isFinal, List.of(), null, null);
+                plates, acceptedSolutions, isFinal, List.of(), null, null, null, null);
     }
 
     public record PlateConfigDto(String id, double x, double y, double width, double height) {}
