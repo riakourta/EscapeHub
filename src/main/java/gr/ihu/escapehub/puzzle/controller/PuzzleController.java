@@ -19,9 +19,10 @@ public class PuzzleController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getPuzzles(
-            @RequestParam(defaultValue = "1") int roomId
-    ) {
+    public ResponseEntity<?> getPuzzles(@RequestParam(defaultValue = "1") int roomId) {
+        if (roomId == 3) {
+            return ResponseEntity.ok(puzzleService.getRoom3State());
+        }
         return ResponseEntity.ok(Map.of(
                 "roomId", roomId,
                 "puzzles", puzzleService.getAllPuzzles(roomId),
@@ -31,9 +32,7 @@ public class PuzzleController {
     }
 
     @PostMapping("/evaluate")
-    public ResponseEntity<PuzzleSubmitResponseDto> evaluatePuzzles(
-            @RequestParam(defaultValue = "2") int roomId
-    ) {
+    public ResponseEntity<PuzzleSubmitResponseDto> evaluatePuzzles(@RequestParam(defaultValue = "2") int roomId) {
         return ResponseEntity.ok(puzzleService.evaluateRoom(roomId, null));
     }
 
@@ -48,5 +47,16 @@ public class PuzzleController {
         }
         String answer = request != null ? request.answer() : "";
         return ResponseEntity.ok(puzzleService.submitAnswer(puzzleId, answer));
+    }
+
+    @PostMapping("/denon/unlock-console")
+    public ResponseEntity<?> unlockDenonConsole() {
+        return ResponseEntity.ok(puzzleService.unlockDenonConsole());
+    }
+
+    @PostMapping("/denon/reset")
+    public ResponseEntity<?> resetDenonRoom() {
+        puzzleService.resetRoom3();
+        return ResponseEntity.ok(puzzleService.getRoom3State());
     }
 }

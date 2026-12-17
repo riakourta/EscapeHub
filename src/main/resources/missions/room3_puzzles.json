@@ -1,0 +1,15 @@
+{
+  "roomId": "denon-wing",
+  "nextRoom": "escaped",
+  "puzzles": [
+    {
+      "id": "denon-secret-exit",
+      "title": "Η Κρυφή Έξοδος της Denon",
+      "type": "TIMED_JOURNAL_CODES",
+      "riddleText": "Η ασφάλεια πλησιάζει! Για να σβήσει ο συναγερμός και να ανοίξει η μυστική δίοδος, ένας ληστής πρέπει να καταχωρίσει τον κωδικό σίγασης (το έτος της Νίκης) και ο συνεργός του το άθροισμα των δύο μεγάλων κλοπών (Μόνα Λίζα + Στέψη) πριν μηδενίσει το χρονόμετρο!",
+      "requiredKeywords": ["1863", "3715"],
+      "requireDistinctPlayers": true,
+      "timerSeconds": 120
+    }
+  ]
+}
