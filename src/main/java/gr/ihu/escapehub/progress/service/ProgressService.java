@@ -1,5 +1,7 @@
 package gr.ihu.escapehub.progress.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import gr.ihu.escapehub.progress.dto.MissionProgressDto;
 import gr.ihu.escapehub.progress.dto.ProgressSummaryResponseDto;
 import gr.ihu.escapehub.progress.dto.RoomProgressDetailDto;
@@ -13,8 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class ProgressService {
@@ -29,6 +33,7 @@ public class ProgressService {
 
     private final TeamProgressRepository progressRepository;
     private final TeamJournalEntryRepository journalRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public ProgressService(TeamProgressRepository progressRepository,
                            TeamJournalEntryRepository journalRepository) {
@@ -136,6 +141,50 @@ public class ProgressService {
     }
 
     @Transactional
+    public TeamProgress recordMissionCompleted(String teamId, int roomId, String missionId) {
+        String resolvedTeam = resolveTeamId(teamId);
+        RoomMeta meta = ROOM_METADATA.getOrDefault(roomId, new RoomMeta("Δωμάτιο " + roomId, "/museum.html", 3));
+
+        TeamProgress progress = progressRepository
+                .findById(new TeamProgressId(resolvedTeam, roomId))
+                .orElseGet(() -> new TeamProgress(resolvedTeam, roomId, meta.totalSteps()));
+
+        Set<String> stages = parseUnlockedStages(progress.getUnlockedStages());
+        if (missionId != null && !missionId.isBlank()) {
+            stages.add(missionId.trim());
+        }
+
+        progress.setUnlockedStages(serializeUnlockedStages(stages));
+        progress.setCompletedSteps(stages.size());
+
+        Instant now = Instant.now();
+        if (progress.getStartedAt() == null) {
+            progress.setStartedAt(now);
+        }
+
+        if (progress.getCompletedSteps() >= progress.getTotalSteps()) {
+            progress.setStatus("COMPLETED");
+            if (progress.getCompletedAt() == null) {
+                progress.setCompletedAt(now);
+            }
+            progress.setDurationSeconds((int) Duration.between(progress.getStartedAt(), progress.getCompletedAt()).toSeconds());
+        } else {
+            progress.setStatus("IN_PROGRESS");
+        }
+
+        progress.setUpdatedAt(now);
+        return progressRepository.save(progress);
+    }
+
+    public Set<String> getCompletedMissionIds(String teamId, int roomId) {
+        String resolvedTeam = resolveTeamId(teamId);
+        return progressRepository.findById(new TeamProgressId(resolvedTeam, roomId))
+                .map(TeamProgress::getUnlockedStages)
+                .map(this::parseUnlockedStages)
+                .orElseGet(LinkedHashSet::new);
+    }
+
+    @Transactional
     public TeamProgress markRoomCompleted(String teamId, int roomId) {
         String resolvedTeam = resolveTeamId(teamId);
         RoomMeta meta = ROOM_METADATA.getOrDefault(roomId, new RoomMeta("Δωμάτιο " + roomId, "/museum.html", 3));
@@ -162,6 +211,26 @@ public class ProgressService {
         String cleanAuthor = (authorName != null && !authorName.isBlank()) ? authorName.trim() : "Παίκτης";
         String cleanText = entryText != null ? entryText.trim() : "";
         return journalRepository.save(new TeamJournalEntry(resolvedTeam, roomId, cleanAuthor, cleanText, clueKey));
+    }
+
+    private Set<String> parseUnlockedStages(String json) {
+        if (json == null || json.isBlank()) {
+            return new LinkedHashSet<>();
+        }
+        try {
+            List<String> list = objectMapper.readValue(json, new TypeReference<>() {});
+            return new LinkedHashSet<>(list);
+        } catch (Exception e) {
+            return new LinkedHashSet<>();
+        }
+    }
+
+    private String serializeUnlockedStages(Set<String> stages) {
+        try {
+            return objectMapper.writeValueAsString(stages);
+        } catch (Exception e) {
+            return "[]";
+        }
     }
 
     private String resolveTeamId(String teamId) {
