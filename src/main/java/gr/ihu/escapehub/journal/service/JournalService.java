@@ -1,6 +1,10 @@
 package gr.ihu.escapehub.journal.service;
 
 import gr.ihu.escapehub.journal.dto.JournalEntry;
+import gr.ihu.escapehub.progress.model.TeamJournalEntry;
+import gr.ihu.escapehub.progress.repository.TeamJournalEntryRepository;
+import gr.ihu.escapehub.progress.service.ProgressService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -12,6 +16,9 @@ public class JournalService {
 
     private final Map<String, JournalEntry> entries = new LinkedHashMap<>();
     private long nextSequence = 1;
+
+    @Autowired(required = false)
+    private TeamJournalEntryRepository journalRepository;
 
     public synchronized JournalEntry recordExhibit(String exhibitId, String label) {
         return addOnce("EXHIBIT_COLLECTED", exhibitId, "Συλλέχθηκε: " + label, null);
@@ -92,6 +99,18 @@ public class JournalService {
         }
         JournalEntry entry = new JournalEntry(nextSequence++, type, targetId, message, author, color);
         entries.put(key, entry);
+
+        if (journalRepository != null) {
+            String safeAuthor = (author != null && !author.isBlank()) ? author : "Σύστημα";
+            journalRepository.save(new TeamJournalEntry(
+                    ProgressService.DEFAULT_TEAM_ID,
+                    1,
+                    safeAuthor,
+                    message,
+                    key
+            ));
+        }
+
         return entry;
     }
 }
