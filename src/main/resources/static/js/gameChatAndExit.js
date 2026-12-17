@@ -237,7 +237,12 @@
         </div>
     `;
 
-    document.body.append(exitBtn, chatWidget, abortModal);
+    // Το Exit παραμένει πάνω δεξιά. Μόνο η Denon έχει ενσωματωμένο chat slot.
+    const denonChatSlot = document.body.classList.contains('room-denon')
+        ? document.getElementById('chat-container')
+        : null;
+    document.body.append(exitBtn, abortModal);
+    (denonChatSlot || document.body).appendChild(chatWidget);
 
     // 3. WebSocket για Chat & Exit
     const chatMessagesEl = document.getElementById('chat-messages');
@@ -275,6 +280,8 @@
 
         updateUnreadBadge();
     }
+
+    if (denonChatSlot) setChatCollapsed(true);
 
     chatToggleBtn.addEventListener('click', () => {
         setChatCollapsed(!isChatCollapsed);

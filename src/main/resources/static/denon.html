@@ -34,7 +34,7 @@
         }
 
         .hud {
-            width: 1452px; /* 310px left-panel + 16px gap + 800px canvas + 16px gap + 310px sidebar */
+            width: 1374px; /* 310px σημειώσεις + 800px καμβάς + 230px εργαλεία + κενά/περιθώρια */
             max-width: 100%;
             background: #0d0d14;
             border: 1px solid #262638;
@@ -73,8 +73,8 @@
             pointer-events: none;
             background: radial-gradient(
                     circle at center,
-                    rgba(15, 15, 25, 0.25) 20%,
-                    rgba(0, 0, 0, 0.95) 90%
+                    rgba(25, 22, 38, 0.12) 25%,
+                    rgba(0, 0, 0, 0.58) 100%
             );
             transition: box-shadow 0.5s ease;
         }
@@ -85,66 +85,51 @@
 
         @keyframes roomAlarm {
             0% {
-                box-shadow: inset 0 0 30px rgba(180, 0, 0, 0.15);
+                box-shadow: inset 0 0 30px rgba(180, 0, 0, 0.12);
             }
             100% {
-                box-shadow: inset 0 0 95px rgba(255, 0, 0, 0.55);
+                box-shadow: inset 0 0 65px rgba(230, 25, 45, 0.28);
             }
         }
 
+        /* Οι σημειώσεις μένουν προσβάσιμες με κύλιση χωρίς ορατές μπάρες. */
+        .main-layout { max-width: 100%; overflow-x: auto; padding: 2px; align-items: flex-start; }
         .sidebar {
-            width: 310px;
-            height: 600px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            overflow-y: auto;
-            padding-right: 2px;
-        }
-
-        .sidebar::-webkit-scrollbar{
-            width: 6px;
-        }
-
-        .sidebar::-webkit-scrollbar-thumb {
-            background: #2a2a3d;
-            border-radius: 3px;
-        }
-
-        #inventory-slot {
-            flex: 0 0 auto;
-            min-height: 220px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .sidebar > * { flex-shrink: 0; }
-        .main-layout { max-width: 100%; overflow-x: auto; padding: 2px; }
-        .sidebar { flex: 0 0 310px; overscroll-behavior: contain; }
-        .left-panel {
             width: 310px;
             flex: 0 0 310px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
         }
-        .left-panel > * { flex-shrink: 0; }
-        #missions-hud-slot { max-height: none; overflow-y: visible; }
+        #inventory-slot { display: flex; flex-direction: column; min-width: 0; }
         .journal-panel { min-height: 150px; max-height: 240px; overflow-y: auto; }
-        #chat-container { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
-        body[data-room-id="3"] #chat-container #live-chat-widget {
-            position: static; width: 100%; height: 260px; max-height: none;
-            min-height: 0; z-index: auto; flex-shrink: 0;
+        .denon-tools { flex: 0 0 230px; width: 230px; display: flex; flex-direction: column; gap: 12px; }
+        .denon-right-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; align-items: stretch; }
+        .room-denon .denon-right-stack > * {
+            width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; align-self: stretch;
         }
-        body[data-room-id="3"] #chat-container #live-chat-widget.is-collapsed { height: auto; }
-        body[data-room-id="3"] #chat-container #game-exit-btn {
-            position: static; align-self: flex-end; z-index: auto;
+        .room-denon .denon-right-stack > * > :is(.missions-hud-panel, .denon-timer-card, .thermostat-widget) {
+            width: 100%; max-width: 100%; min-width: 0; margin: 0; box-sizing: border-box;
+            overflow-wrap: anywhere;
         }
-        #denon-lasers-overlay { position: absolute; inset: 0; pointer-events: none; }
+        .room-denon .denon-timer-header, .room-denon .denon-timer-key-item { flex-wrap: wrap; }
+        .room-denon #chat-container { width: 100%; min-width: 0; }
+        .room-denon #chat-container #live-chat-widget {
+            position: static; width: 100%; max-width: 100%; height: 280px;
+            min-height: 0; z-index: auto; box-sizing: border-box;
+        }
+        .room-denon #chat-container #live-chat-widget.is-collapsed { height: auto; }
+        .room-denon #chat-container .chat-form { flex-wrap: wrap; }
+        .room-denon #chat-container #chat-input { min-width: 0; }
+        .room-denon .hud { padding-right: 100px; }
+        #denon-lasers-overlay {
+            position: absolute; inset: 0; pointer-events: none;
+            filter: drop-shadow(0 0 4px rgba(255, 40, 70, .5));
+        }
         #denon-lasers-overlay[hidden] { display: none; }
-        .legend-bar { margin-top: 12px; color: #aaa; font-size: .82rem; display: flex; gap: 18px; flex-wrap: wrap; }
+        .legend-bar { margin-top: 12px; color: #b6b6c4; font-size: .82rem; display: flex; gap: 18px; flex-wrap: wrap; }
         @media (prefers-reduced-motion: reduce) {
-            .darkness-overlay.alarm-active, .alarm-icon { animation: none; }
+            .room-denon .darkness-overlay.alarm-active, .room-denon .alarm-icon { animation: none; }
         }
 
         /* Styling για το Abort Modal (gameChatAndExit.js όταν μείνουν ≤ 2 παίκτες) */
@@ -190,29 +175,31 @@
         }
     </style>
 </head>
-<body data-room-id="3">
+<body class="room-denon" data-room-id="3">
 <div class="hud" id="hud-text">
     <b>Πτέρυγα Denon — Τελική Ζώνη</b> |
     Κίνηση: ⬆️ ⬇️ ⬅️ ➡️ | Πλησιάστε ένα έκθεμα και πατήστε <b>I</b> για Πληροφορίες
 </div>
-<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1452px; max-width: 100%;"></div>
+<div id="search-bar-slot" style="position: relative; z-index: 50; width: 1374px; max-width: 100%;"></div>
 <div class="main-layout">
-    <aside class="left-panel" aria-label="Αποστολές και Θερμοστάτης">
-        <div id="missions-hud-slot"></div>
-        <div id="thermostat-slot"></div>
+    <aside class="sidebar" aria-label="Ημερολόγιο και προσωπικές σημειώσεις">
+        <section class="journal-panel">
+            <h2>📜 Κοινό Ημερολόγιο</h2>
+            <ul id="journal-list"><li>Αναμονή συγχρονισμού σημειώσεων…</li></ul>
+        </section>
+        <div id="inventory-slot"></div>
     </aside>
     <div id="game-wrapper">
         <canvas id="museumCanvas" width="800" height="600" aria-label="Χάρτης της Πτέρυγας Denon"></canvas>
         <div id="darkness" class="darkness-overlay alarm-active"></div>
         <canvas id="denon-lasers-overlay" width="800" height="600" aria-hidden="true"></canvas>
     </div>
-    <aside class="sidebar" aria-label="Εργαλεία και επικοινωνία ομάδας">
-        <div id="escape-timer-slot"></div>
-        <section class="journal-panel">
-            <h2>📜 Κοινό Ημερολόγιο</h2>
-            <ul id="journal-list"><li>Αναμονή συγχρονισμού σημειώσεων…</li></ul>
-        </section>
-        <div id="inventory-slot"></div>
+    <aside class="denon-tools" aria-label="Αποστολές και εργαλεία ομάδας">
+        <div class="denon-right-stack">
+            <div id="missions-hud-slot"></div>
+            <div id="escape-timer-slot"></div>
+            <div id="thermostat-slot"></div>
+        </div>
         <div id="chat-container"></div>
     </aside>
 </div>
@@ -360,13 +347,6 @@
     })();
 </script>
 <script src="js/gameChatAndExit.js"></script>
-<script>
-    // Μετακίνηση των υπαρχόντων κόμβων: διατηρούνται όλοι οι listeners του chat/exit.
-    for (const id of ['live-chat-widget', 'game-exit-btn']) {
-        const element = document.getElementById(id);
-        if (element) document.getElementById('chat-container').appendChild(element);
-    }
-</script>
 <script src="js/playerColors.js" defer></script>
 <script src="js/exhibitSearchBar.js" defer></script>
 <script src="js/inventoryPanel.js" defer></script>

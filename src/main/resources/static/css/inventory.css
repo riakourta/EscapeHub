@@ -183,3 +183,24 @@
     color: #00d2ff;
     letter-spacing: 0.2px;
 }
+
+/* Κρύβουμε μόνο τη μπάρα στη Denon: ροδέλα, touchpad και touch συνεχίζουν να λειτουργούν. */
+.room-denon .journal-panel,
+.room-denon #journal-list,
+.room-denon .inventory-panel,
+.room-denon .inventory-list {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.room-denon .journal-panel::-webkit-scrollbar,
+.room-denon #journal-list::-webkit-scrollbar,
+.room-denon .inventory-panel::-webkit-scrollbar,
+.room-denon .inventory-list::-webkit-scrollbar { display: none; }
+.room-denon .inventory-panel { flex: 0 0 auto; min-height: 220px; max-height: 360px; }
+.room-denon .inventory-panel-header,
+.room-denon .inventory-note-form { flex-shrink: 0; flex-wrap: wrap; gap: 6px; }
+.room-denon .inventory-list { overflow-y: auto; padding-right: 0; }
+.room-denon .inventory-item { flex-wrap: wrap; }
+.room-denon .inventory-item-content { overflow-wrap: anywhere; }
+.room-denon .inventory-note-save-btn,
+.room-denon .inventory-share-btn { max-width: 100%; white-space: normal; }
