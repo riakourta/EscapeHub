@@ -212,6 +212,26 @@
             background-color: rgba(255, 255, 255, 0.05);
         }
 
+        .catalog-link-btn {
+            display: inline-block;
+            text-decoration: none;
+            background-color: #141422;
+            color: #e6c36a;
+            border: 1px solid #85683a;
+            padding: 7px 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+        }
+
+        .catalog-link-btn:hover {
+            background-color: #211c17;
+            border-color: #e6c36a;
+            box-shadow: 0 0 12px rgba(230, 195, 106, 0.25);
+        }
+
         .status-msg {
             margin-top: 14px;
             font-size: 0.88rem;
@@ -243,8 +263,10 @@
 
     <div class="actions-stack">
         <button id="startBtn" type="button">START THE ROBBERY</button>
+        <a href="missionsCatalog.html" class="catalog-link-btn">ΚΑΤΑΛΟΓΟΣ ΑΠΟΣΤΟΛΩΝ</a>
         <button id="exitBtn" type="button">EXIT</button>
     </div>
+
     <div id="statusMsg" class="status-msg"></div>
 </div>
 

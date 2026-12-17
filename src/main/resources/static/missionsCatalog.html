@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EscapeHub — Κατάλογος Αποστολών</title>
+    <link rel="stylesheet" href="css/missionsCatalog.css">
+</head>
+<body>
+<main class="catalog-shell">
+    <header class="catalog-header">
+        <div class="catalog-header-text">
+            <h1 class="catalog-title">📋 Κατάλογος Αποστολών</h1>
+            <p class="catalog-subtitle">
+                Επίλεξε πτέρυγα για έναρξη ή συνέχεια. Η πρόοδος της ομάδας αποθηκεύεται αυτόματα.
+            </p>
+        </div>
+        <div class="catalog-header-actions">
+            <span id="catalog-team-badge" class="catalog-team-badge" hidden></span>
+            <button id="catalog-refresh-btn" type="button" class="catalog-btn catalog-btn--secondary">
+                ↻ Ανανέωση
+            </button>
+            <a href="lobby.html" class="catalog-btn catalog-btn--ghost">← Lobby</a>
+        </div>
+    </header>
+
+    <section id="catalog-summary" class="catalog-summary" aria-label="Σύνοψη προόδου ομάδας" hidden>
+        <div class="summary-stat">
+            <span class="summary-label">Ολοκληρωμένα Δωμάτια</span>
+            <strong id="summary-rooms" class="summary-value">0 / 0</strong>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-label">Στάδια / Γρίφοι</span>
+            <strong id="summary-steps" class="summary-value">0 / 0</strong>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-label">Κοινό Ημερολόγιο</span>
+            <strong id="summary-journal" class="summary-value">0</strong>
+        </div>
+    </section>
+
+    <div id="catalog-loading" class="catalog-state" role="status" aria-live="polite">
+        Φόρτωση προόδου αποστολών...
+    </div>
+
+    <div id="catalog-notice" class="catalog-notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="catalog-grid" class="catalog-grid" aria-label="Διαθέσιμες αποστολές"></section>
+</main>
+
+<script src="apiClient.js"></script>
+<script src="js/missionsCatalog.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -106,10 +107,42 @@ public class MissionService {
                 .map(MissionDto::copy)
                 .toList();
     }
-    private void evaluateRoom1Missions(Map<String, MissionDto> roomMap) {
+
+    /**
+     * Επαναξιολογεί τις αποστολές όλων των δωματίων μετά από ενημέρωση του Κοινού Ημερολογίου
+     * και επιστρέφει μόνο όσες μόλις μεταπήδησαν σε completed = true.
+     */
+    public List<MissionDto> evaluateMissionsAfterJournalUpdate() {
+        if (journalService == null) {
+            return List.of();
+        }
+
+        List<MissionDto> newlyCompleted = new ArrayList<>();
+
+        Map<String, MissionDto> room1 = missionsByRoom.get(1);
+        if (room1 != null) {
+            newlyCompleted.addAll(evaluateRoom1Missions(room1));
+        }
+
+        Map<String, MissionDto> room2 = missionsByRoom.get(2);
+        if (room2 != null) {
+            newlyCompleted.addAll(evaluateRoom2Missions(room2));
+        }
+
+        Map<String, MissionDto> room3 = missionsByRoom.get(3);
+        if (room3 != null) {
+            synchronized (room3Lock) {
+                newlyCompleted.addAll(evaluateRoom3Missions(room3));
+            }
+        }
+
+        return newlyCompleted;
+    }
+
+    private List<MissionDto> evaluateRoom1Missions(Map<String, MissionDto> roomMap) {
         List<JournalEntry> entries = journalService.getEntries();
         if (entries == null || entries.isEmpty()) {
-            return;
+            return List.of();
         }
 
         boolean has1722 = false;
@@ -135,27 +168,25 @@ public class MissionService {
         }
 
         boolean dualPlayerConfirmed = hasTwoDistinctAuthors(authors1722, authors160);
+        List<MissionDto> newlyCompleted = new ArrayList<>();
 
-        MissionDto m1 = roomMap.get("mission-1-time");
-        if (m1 != null && has1722) {
-            synchronized (m1) { m1.setCompleted(true); }
+        if (has1722) {
+            markCompletedSynced(roomMap.get("mission-1-time"), newlyCompleted);
+        }
+        if (has160) {
+            markCompletedSynced(roomMap.get("mission-2-weight"), newlyCompleted);
+        }
+        if (dualPlayerConfirmed) {
+            markCompletedSynced(roomMap.get("mission-3-sync"), newlyCompleted);
         }
 
-        MissionDto m2 = roomMap.get("mission-2-weight");
-        if (m2 != null && has160) {
-            synchronized (m2) { m2.setCompleted(true); }
-        }
-
-        MissionDto m3 = roomMap.get("mission-3-sync");
-        if (m3 != null && dualPlayerConfirmed) {
-            synchronized (m3) { m3.setCompleted(true); }
-        }
+        return newlyCompleted;
     }
 
-    private void evaluateRoom2Missions(Map<String, MissionDto> roomMap) {
+    private List<MissionDto> evaluateRoom2Missions(Map<String, MissionDto> roomMap) {
         List<JournalEntry> entries = journalService.getEntries();
         if (entries == null || entries.isEmpty()) {
-            return;
+            return List.of();
         }
 
         boolean has1850 = false;
@@ -179,8 +210,13 @@ public class MissionService {
         }
 
         boolean dualPlayerConfirmed = hasTwoDistinctAuthors(authors1850, authors1820);
+        List<MissionDto> newlyCompleted = new ArrayList<>();
 
-        for (MissionDto mission : roomMap.values()) {
+        List<MissionDto> ordered = roomMap.values().stream()
+                .sorted(Comparator.comparingInt(MissionDto::getOrder))
+                .toList();
+
+        for (MissionDto mission : ordered) {
             String rule = mission.getValidationRule();
             boolean shouldComplete =
                     ("CONTAINS_1850".equals(rule) && has1850)
@@ -188,21 +224,21 @@ public class MissionService {
                             || ("DUAL_PLAYER_1850_1820".equals(rule) && dualPlayerConfirmed);
 
             if (shouldComplete) {
-                synchronized (mission) {
-                    mission.setCompleted(true);
-                }
+                markCompletedSynced(mission, newlyCompleted);
             }
         }
+
+        return newlyCompleted;
     }
 
-    private void evaluateRoom3Missions(Map<String, MissionDto> roomMap) {
+    private List<MissionDto> evaluateRoom3Missions(Map<String, MissionDto> roomMap) {
         if (journalService == null) {
-            return;
+            return List.of();
         }
 
         List<JournalEntry> entries = journalService.getEntries();
         if (entries == null || entries.isEmpty()) {
-            return;
+            return List.of();
         }
 
         Set<String> authors1863 = new HashSet<>();
@@ -239,10 +275,22 @@ public class MissionService {
             }
         }
 
+        List<MissionDto> newlyCompleted = new ArrayList<>();
         if (hasTwoDistinctAuthors(authors1863, authors3715)) {
-            MissionDto mission = roomMap.get("denon-m3-escape");
-            if (mission != null) {
+            markCompletedSynced(roomMap.get("denon-m3-escape"), newlyCompleted);
+        }
+
+        return newlyCompleted;
+    }
+
+    private void markCompletedSynced(MissionDto mission, List<MissionDto> newlyCompleted) {
+        if (mission == null) {
+            return;
+        }
+        synchronized (mission) {
+            if (!mission.isCompleted()) {
                 mission.setCompleted(true);
+                newlyCompleted.add(mission.copy());
             }
         }
     }
@@ -300,8 +348,10 @@ public class MissionService {
                 if (mission == null) {
                     return Optional.empty();
                 }
-                mission.setCompleted(true);
-                return Optional.of(mission.copy());
+                synchronized (mission) {
+                    mission.setCompleted(true);
+                    return Optional.of(mission.copy());
+                }
             }
         }
 
@@ -348,7 +398,11 @@ public class MissionService {
             if (roomMap == null) {
                 return List.of();
             }
-            roomMap.values().forEach(mission -> mission.setCompleted(false));
+            roomMap.values().forEach(mission -> {
+                synchronized (mission) {
+                    mission.setCompleted(false);
+                }
+            });
             return roomMap.values().stream()
                     .sorted(Comparator.comparingInt(MissionDto::getOrder))
                     .map(MissionDto::copy)

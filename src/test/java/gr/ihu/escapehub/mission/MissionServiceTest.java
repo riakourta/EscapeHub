@@ -1,6 +1,7 @@
 package gr.ihu.escapehub.mission;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import gr.ihu.escapehub.inventory.service.InventoryService;
 import gr.ihu.escapehub.journal.service.JournalService;
 import gr.ihu.escapehub.mission.controller.MissionController;
 import gr.ihu.escapehub.mission.dto.MissionDto;
@@ -15,10 +16,11 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -234,6 +236,12 @@ class MissionServiceTest {
     }
 
     @Test
+    void evaluateMissionsAfterJournalUpdateHandlesNullJournalService() {
+        MissionService standalone = new MissionService(new ObjectMapper());
+        assertTrue(standalone.evaluateMissionsAfterJournalUpdate().isEmpty());
+    }
+
+    @Test
     void getEndpointReturnsDenonMissions() throws Exception {
         mockMvc(mock(MovementHandler.class)).perform(get("/api/missions").param("roomId", "3"))
                 .andExpect(status().isOk())
@@ -249,23 +257,68 @@ class MissionServiceTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mission.completed").value(true))
                 .andExpect(jsonPath("$.missions.length()").value(3));
-        verify(handler).broadcastMissionUpdated(any(MissionDto.class), anyList());
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "denon-m1-lasers".equals(m.getId())
+                        && Integer.valueOf(3).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3)
+        );
+        verifyNoMoreInteractions(handler);
+    }
+
+    @Test
+    void completeEndpointBroadcastsForRoom2() throws Exception {
+        MovementHandler handler = mock(MovementHandler.class);
+        mockMvc(handler).perform(post("/api/missions/sully-mission-1-egypt/complete").param("roomId", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mission.id").value("sully-mission-1-egypt"))
+                .andExpect(jsonPath("$.mission.completed").value(true))
+                .andExpect(jsonPath("$.missions.length()").value(3));
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "sully-mission-1-egypt".equals(m.getId())
+                        && Integer.valueOf(2).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3)
+        );
+        verifyNoMoreInteractions(handler);
     }
 
     @Test
     void completeEndpointRemainsCompatibleWithoutRoomParameter() throws Exception {
-        mockMvc(mock(MovementHandler.class)).perform(post("/api/missions/mission-1-time/complete"))
+        MovementHandler handler = mock(MovementHandler.class);
+        mockMvc(handler).perform(post("/api/missions/mission-1-time/complete"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mission.id").value("mission-1-time"))
                 .andExpect(jsonPath("$.mission.completed").value(true));
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "mission-1-time".equals(m.getId())
+                        && Integer.valueOf(1).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3)
+        );
+        verifyNoMoreInteractions(handler);
     }
 
     @Test
     void completeEndpointCannotBypassDenonEscapeValidation() throws Exception {
-        mockMvc(mock(MovementHandler.class))
+        MovementHandler handler = mock(MovementHandler.class);
+        mockMvc(handler)
                 .perform(post("/api/missions/denon-m3-escape/complete").param("roomId", "3"))
                 .andExpect(status().isNotFound());
         assertFalse(denonMission(2).isCompleted());
+        verifyNoInteractions(handler);
+    }
+
+    @Test
+    void completeEndpointDoesNotBroadcastForUnknownMission() throws Exception {
+        MovementHandler handler = mock(MovementHandler.class);
+        mockMvc(handler)
+                .perform(post("/api/missions/unknown-mission/complete"))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(handler);
     }
 
     @Test
@@ -278,8 +331,131 @@ class MissionServiceTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].completed").value(false))
                 .andExpect(jsonPath("$[2].completed").value(false));
-        verify(handler).broadcastMissionUpdated(any(MissionDto.class), anyList());
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && Integer.valueOf(3).equals(m.getRoomId())
+                        && !m.isCompleted()),
+                argThat(list -> list != null
+                        && list.size() == 3
+                        && list.stream().noneMatch(MissionDto::isCompleted))
+        );
+        verifyNoMoreInteractions(handler);
         assertFalse(denonMission(2).isCompleted());
+    }
+
+    @Test
+    void journalUpdateEventBroadcastsNewlyCompletedRoom1MissionsOnlyOnce() {
+        MovementHandler handler = mock(MovementHandler.class);
+        MissionController controller = new MissionController(missionService, handler);
+
+        journalService.recordClue("1722", "PlayerA");
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "mission-1-time".equals(m.getId())
+                        && Integer.valueOf(1).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3)
+        );
+        verifyNoMoreInteractions(handler);
+
+        // Δεύτερο event χωρίς νέα αλλαγή δεν πρέπει να ξαναεκπέμψει MISSION_UPDATED.
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+        verifyNoMoreInteractions(handler);
+
+        journalService.recordClue("140.64", "PlayerB");
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "mission-2-weight".equals(m.getId())
+                        && Integer.valueOf(1).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3 && list.stream().allMatch(MissionDto::isCompleted))
+        );
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "mission-3-sync".equals(m.getId())
+                        && Integer.valueOf(1).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3 && list.stream().allMatch(MissionDto::isCompleted))
+        );
+        verifyNoMoreInteractions(handler);
+    }
+
+    @Test
+    void journalUpdateEventBroadcastsNewlyCompletedRoom2Missions() {
+        MovementHandler handler = mock(MovementHandler.class);
+        MissionController controller = new MissionController(missionService, handler);
+
+        journalService.recordClue("Ο Γραφέας βρέθηκε το 1850", "PlayerA");
+        journalService.recordClue("Η Αφροδίτη βρέθηκε το 1820", "PlayerB");
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "sully-mission-1-egypt".equals(m.getId())
+                        && Integer.valueOf(2).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3 && list.stream().allMatch(MissionDto::isCompleted))
+        );
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "sully-mission-2-goddess".equals(m.getId())
+                        && Integer.valueOf(2).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3 && list.stream().allMatch(MissionDto::isCompleted))
+        );
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "sully-mission-3-confirm".equals(m.getId())
+                        && Integer.valueOf(2).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3 && list.stream().allMatch(MissionDto::isCompleted))
+        );
+        verifyNoMoreInteractions(handler);
+
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+        verifyNoMoreInteractions(handler);
+    }
+
+    @Test
+    void journalUpdateEventBroadcastsDenonEscapeOnlyOnce() {
+        MovementHandler handler = mock(MovementHandler.class);
+        MissionController controller = new MissionController(missionService, handler);
+
+        shareNote("a", "1863", "PlayerA");
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+        verifyNoInteractions(handler);
+
+        shareNote("b", "3715", "PlayerB");
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+
+        verify(handler).broadcastMissionUpdated(
+                argThat(m -> m != null
+                        && "denon-m3-escape".equals(m.getId())
+                        && Integer.valueOf(3).equals(m.getRoomId())
+                        && m.isCompleted()),
+                argThat(list -> list != null && list.size() == 3)
+        );
+        verifyNoMoreInteractions(handler);
+
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+        verifyNoMoreInteractions(handler);
+    }
+
+    @Test
+    void journalUpdateEventAfterDenonResetDoesNotBroadcastForOldNotes() {
+        shareNote("old-a", "1863", "PlayerA");
+        shareNote("old-b", "3715", "PlayerB");
+        missionService.resetRoom3Missions();
+
+        MovementHandler handler = mock(MovementHandler.class);
+        MissionController controller = new MissionController(missionService, handler);
+        controller.onJournalUpdated(new InventoryService.JournalUpdatedEvent(journalService.getEntries()));
+
+        verifyNoInteractions(handler);
     }
 
     private MissionDto denonMission(int index) {
