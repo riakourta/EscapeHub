@@ -1,0 +1,169 @@
+/* Overlay βάσης για τις τελικές οθόνες της Πτέρυγας Denon */
+.denon-ending-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    animation: denonFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes denonFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* --- 1. Θέμα Επιτυχούς Απόδρασης (Χρυσό / Νυχτερινό Παρίσι) --- */
+.denon-ending-overlay.escape {
+    background: radial-gradient(circle at center, rgba(28, 36, 58, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%);
+    color: #fdf6e3;
+}
+
+.denon-ending-card {
+    position: relative;
+    max-width: 640px;
+    width: 100%;
+    padding: 40px 34px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    z-index: 2;
+}
+
+.denon-ending-overlay.escape .denon-ending-card {
+    background: linear-gradient(160deg, #1b2235 0%, #101522 100%);
+    border: 2px solid #d4af37;
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.25), 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+
+.denon-ending-overlay.escape .denon-ending-title {
+    color: #f5d061;
+    font-size: 1.75rem;
+    margin: 0 0 18px 0;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 10px rgba(245, 208, 97, 0.35);
+}
+
+/* --- 2. Θέμα Σύλληψης (Κόκκινος Συναγερμός & Μεταλλικά Ρολά) --- */
+.denon-ending-overlay.capture {
+    background: rgba(18, 4, 6, 0.92);
+    color: #ffeaea;
+    overflow: hidden;
+    animation: denonAlarmPulse 1.4s infinite alternate ease-in-out;
+}
+
+@keyframes denonAlarmPulse {
+    from { box-shadow: inset 0 0 60px rgba(220, 20, 40, 0.35); }
+    to { box-shadow: inset 0 0 140px rgba(255, 0, 30, 0.7); }
+}
+
+/* Εφέ μεταλλικών ρολών ασφαλείας που κατεβαίνουν */
+.denon-shutters {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: repeating-linear-gradient(
+            to bottom,
+            #22252a 0px,
+            #22252a 24px,
+            #15171a 24px,
+            #15171a 28px,
+            #2e3238 28px,
+            #2e3238 30px
+    );
+    transform: translateY(-100%);
+    animation: denonShutterSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    opacity: 0.88;
+}
+
+@keyframes denonShutterSlam {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(0%); }
+}
+
+.denon-ending-overlay.capture .denon-ending-card {
+    background: linear-gradient(160deg, #2b0f14 0%, #16070a 100%);
+    border: 2px solid #e63946;
+    box-shadow: 0 0 45px rgba(230, 57, 70, 0.45), 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.denon-ending-overlay.capture .denon-ending-title {
+    color: #ff4d5a;
+    font-size: 1.75rem;
+    margin: 0 0 18px 0;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 12px rgba(255, 77, 90, 0.45);
+}
+
+/* --- Κοινό κείμενο, σύνοψη & κουμπιά --- */
+.denon-ending-story {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    margin: 0 0 22px 0;
+    color: #e6e8ef;
+}
+
+.denon-ending-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    padding: 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.95rem;
+}
+
+.denon-ending-summary span {
+    background: rgba(0, 0, 0, 0.35);
+    padding: 6px 12px;
+    border-radius: 6px;
+}
+
+.denon-ending-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+}
+
+.denon-btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.denon-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.denon-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.denon-btn-gold {
+    background: linear-gradient(135deg, #d4af37, #f5d061);
+    color: #141824;
+}
+
+.denon-btn-danger {
+    background: linear-gradient(135deg, #c1121f, #e63946);
+    color: #ffffff;
+}
+
+.denon-btn-secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f1f3f5;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
