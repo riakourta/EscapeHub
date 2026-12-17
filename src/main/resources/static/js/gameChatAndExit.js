@@ -185,7 +185,7 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            z-index: 9999;
+            z-index: 10000;
             text-align: center;
             padding: 2rem;
         }
