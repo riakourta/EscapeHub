@@ -71,6 +71,75 @@ function getDirectionAngle(direction) {
     return -Math.PI / 2; // Προεπιλογή: Πάνω
 }
 
+let aimAngle = 0;
+let hasPointerMoved = false;
+
+window.addEventListener('mousemove', (e) => {
+    if (!canvas || typeof playerState === 'undefined' || !playerState) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const mouseX = (e.clientX - rect.left) * scaleX;
+    const mouseY = (e.clientY - rect.top) * scaleY;
+
+    const centerX = playerState.x + playerState.size / 2;
+    const centerY = playerState.y + playerState.size / 2;
+
+    aimAngle = Math.atan2(mouseY - centerY, mouseX - centerX);
+    hasPointerMoved = true;
+
+    if (!isPanicSequenceRunning && !isIntroAutoWalking) {
+        renderGame();
+    }
+});
+
+let denonLasersDisabled = false;
+window.addEventListener('lasers:disabled', () => {
+    denonLasersDisabled = true;
+    renderGame();
+});
+
+function isSullyRoom() {
+    const path = (window.location.pathname || '').toLowerCase();
+    return path.includes('sully') || String(window.CURRENT_ROOM_ID || document.body?.dataset?.roomId) === '2';
+}
+
+function isDenonRoom() {
+    const path = (window.location.pathname || '').toLowerCase();
+    return path.includes('denon') || String(window.CURRENT_ROOM_ID || document.body?.dataset?.roomId) === '3';
+}
+
+function getNearbySullyDoor() {
+    if (!isSullyRoom() || !roomConfig || !Array.isArray(roomConfig.doors) || !playerState) return null;
+    const px = playerState.x + playerState.size / 2;
+    const py = playerState.y + playerState.size / 2;
+    const maxDist = 75;
+
+    for (const door of roomConfig.doors) {
+        const dx = door.x + (door.width || 0) / 2;
+        const dy = door.y + (door.height || 0) / 2;
+        if (Math.hypot(px - dx, py - dy) <= maxDist) {
+            return door;
+        }
+    }
+    return null;
+}
+
+window.isNearSullyDoor = () => Boolean(getNearbySullyDoor());
+
+function getDenonExhibitState(obs) {
+    if (!isDenonRoom()) return null;
+    const scannedIds = window.DenonQrScanner?.getStatus?.()?.scannedIds || [];
+    const obsId = String(obs.id || '').toLowerCase();
+    if (obs.collected || scannedIds.some(id => obsId.includes(id) || id.includes(obsId))) {
+        return 'checked';
+    }
+    return denonLasersDisabled ? 'unlocked' : 'locked';
+}
+
 /**
  * Ζωγραφίζει τα αντικείμενα του δωματίου (σκοτεινά στο βάθος και φωτεινά μέσα στον φακό)
  */
@@ -104,19 +173,33 @@ function drawRoomElements(isLit) {
     ctx.fillRect(0, 0, wallThickness, height);
     ctx.fillRect(width - wallThickness, 0, wallThickness, height);
 
-    // 3. Πόρτες (Μετά τον συναγερμό)
+    // 3. Πόρτες (Μετά τον συναγερμό) — καθαρή ορατότητα σε όλα τα δωμάτια
     if (alarmTriggered) {
         doors.forEach(door => {
-            if (isLit) {
-                ctx.fillStyle = door.locked ? '#a30000' : '#d49b0b';
-            } else {
-                ctx.fillStyle = door.locked ? '#240000' : '#261c02';
-            }
+            ctx.save();
+
+            const isLocked = Boolean(door.locked);
+            ctx.fillStyle = isLit
+                ? (isLocked ? '#2a1f16' : '#0f2e24')
+                : (isLocked ? '#141010' : '#091f18');
             ctx.fillRect(door.x, door.y, door.width, door.height);
 
-            // Τα γράμματα στις πόρτες φαίνονται καθαρά όταν πέφτει πάνω τους ο φακός
-            ctx.fillStyle = isLit ? '#ffffff' : 'rgba(255, 255, 255, 0.12)';
-            ctx.font = '12px sans-serif';
+            // Σταθερό περίγραμμα υψηλής αντίθεσης (δεν χάνεται στο κόκκινο εφέ)
+            ctx.shadowColor = isLocked ? 'rgba(230, 195, 106, 0.45)' : 'rgba(16, 185, 129, 0.55)';
+            ctx.shadowBlur = isLit ? 12 : 6;
+            ctx.strokeStyle = isLocked ? '#e6c36a' : '#10b981';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(door.x, door.y, door.width, door.height);
+
+            // Εσωτερική λεπτή γραμμή πλαισίου
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = isLocked ? 'rgba(255, 255, 255, 0.7)' : '#6ee7b7';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(door.x + 4, door.y + 4, Math.max(0, door.width - 8), Math.max(0, door.height - 8));
+
+            // Τα γράμματα στις πόρτες φαίνονται πάντα ευκρινώς
+            ctx.fillStyle = isLit ? '#ffffff' : 'rgba(255, 255, 255, 0.65)';
+            ctx.font = 'bold 12px sans-serif';
             ctx.textAlign = 'center';
             if (door.id === 'main-door') {
                 ctx.fillText(door.label, door.x + door.width / 2, door.y - 8);
@@ -127,6 +210,8 @@ function drawRoomElements(isLit) {
                 ctx.fillText(door.label, 0, 0);
                 ctx.restore();
             }
+
+            ctx.restore();
         });
     }
 
@@ -181,7 +266,18 @@ function drawRoomElements(isLit) {
 
         }
 
-        if (isLit) {
+        const denonState = getDenonExhibitState(obs);
+
+        if (denonState === 'locked') {
+            ctx.fillStyle = isLit ? 'rgba(120, 30, 30, 0.35)' : 'rgba(25, 15, 20, 0.25)';
+            ctx.strokeStyle = isLit ? 'rgba(239, 68, 68, 0.7)' : 'rgba(90, 20, 20, 0.35)';
+        } else if (denonState === 'unlocked') {
+            ctx.fillStyle = isLit ? 'rgba(197, 160, 89, 0.32)' : 'rgba(25, 22, 15, 0.25)';
+            ctx.strokeStyle = isLit ? '#e6c36a' : 'rgba(90, 75, 40, 0.35)';
+        } else if (denonState === 'checked') {
+            ctx.fillStyle = isLit ? 'rgba(16, 185, 129, 0.25)' : 'rgba(10, 30, 22, 0.25)';
+            ctx.strokeStyle = isLit ? '#10b981' : 'rgba(16, 185, 129, 0.35)';
+        } else if (isLit) {
             ctx.fillStyle = alarmTriggered ? 'rgba(180, 40, 40, 0.35)' : 'rgba(197, 160, 89, 0.3)';
             ctx.strokeStyle = alarmTriggered ? '#ff4444' : '#e6c36a';
         } else {
@@ -189,15 +285,16 @@ function drawRoomElements(isLit) {
             ctx.strokeStyle = alarmTriggered ? 'rgba(90, 15, 15, 0.35)' : 'rgba(60, 50, 30, 0.25)';
         }
 
-        ctx.lineWidth = 2;
+        ctx.lineWidth = denonState === 'checked' ? 3 : 2;
         ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
         ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
 
         if (isLit && obs.label) {
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = denonState === 'locked' ? '#fca5a5' : (denonState === 'checked' ? '#6ee7b7' : '#ffffff');
             ctx.font = 'bold 11px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(obs.label, obs.x + obs.width / 2, obs.y + obs.height / 2 + 4);
+            const prefix = denonState === 'locked' ? '🔒 ' : (denonState === 'checked' ? '✓ ' : '');
+            ctx.fillText(prefix + obs.label, obs.x + obs.width / 2, obs.y + obs.height / 2 + 4);
         }
     });
 
@@ -239,7 +336,7 @@ function renderGame() {
     const { width, height } = roomConfig;
     const centerX = playerState.x + playerState.size / 2;
     const centerY = playerState.y + playerState.size / 2;
-    const angle = getDirectionAngle(playerState.direction);
+    const angle = hasPointerMoved ? aimAngle : getDirectionAngle(playerState.direction);
 
     ctx.clearRect(0, 0, width, height);
 
@@ -247,13 +344,9 @@ function renderGame() {
     drawRoomElements(false);
 
     // ΣΤΡΩΣΗ 2: Αποκάλυψη του δωματίου ΜΟΝΟ μέσα στον κώνο του φακού μπροστά από τον παίκτη
-    let srcX = centerX;
-    let srcY = centerY;
     const tipOffset = 10;
-    if (playerState.direction === 'up') srcY -= tipOffset;
-    else if (playerState.direction === 'down') srcY += tipOffset;
-    else if (playerState.direction === 'left') srcX -= tipOffset;
-    else if (playerState.direction === 'right') srcX += tipOffset;
+    const srcX = centerX + Math.cos(angle) * tipOffset;
+    const srcY = centerY + Math.sin(angle) * tipOffset;
 
     const smoothBeamLength = 250;
     const narrowSpread = Math.PI / 5;
@@ -285,6 +378,20 @@ function renderGame() {
         ctx.textAlign = 'center';
         ctx.fillText('[I] Πληροφορίες', nearby.x + nearby.width / 2, nearby.y - 8);
     }
+
+    // Ένδειξη [Q] κοντά στην πόρτα της Sully (για άνοιγμα QR)
+    const nearbyDoor = getNearbySullyDoor();
+    if (nearbyDoor && roomConfig.alarmTriggered) {
+        const dcx = nearbyDoor.x + (nearbyDoor.width || 0) / 2;
+        const dcy = nearbyDoor.y - 12;
+        ctx.save();
+        ctx.fillStyle = '#e6c36a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('[Q] QR Πόρτας', dcx, dcy);
+        ctx.restore();
+    }
+
     // ΣΤΡΩΣΗ 4: Πραγματικοί συμπαίκτες και τοπικός παίκτης
     for (const player of networkPlayers.values()) {
         drawNetworkPlayer(player);

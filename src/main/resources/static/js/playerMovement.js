@@ -216,21 +216,29 @@ function movePlayer(
 
     switch (key) {
         case 'ArrowUp':
+        case 'w':
+        case 'W':
             nextY -= state.speed;
             state.direction = 'up';
             break;
 
         case 'ArrowDown':
+        case 's':
+        case 'S':
             nextY += state.speed;
             state.direction = 'down';
             break;
 
         case 'ArrowLeft':
+        case 'a':
+        case 'A':
             nextX -= state.speed;
             state.direction = 'left';
             break;
 
         case 'ArrowRight':
+        case 'd':
+        case 'D':
             nextX += state.speed;
             state.direction = 'right';
             break;
@@ -281,14 +289,18 @@ function initPlayerControls(onMoveCallback) {
             return;
         }
 
-        const isArrow = [
+        const isMoveKey = [
             'ArrowUp',
             'ArrowDown',
             'ArrowLeft',
-            'ArrowRight'
+            'ArrowRight',
+            'w', 'W',
+            'a', 'A',
+            's', 'S',
+            'd', 'D'
         ].includes(event.key);
 
-        if (!isArrow) return;
+        if (!isMoveKey) return;
 
         event.preventDefault();
 
