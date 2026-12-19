@@ -227,7 +227,7 @@
                 const k = e.key.toLowerCase();
                 room2Keys[k] = true;
 
-                if (k === 'e' || k === 'i' || e.code === 'KeyE' || e.code === 'KeyI') {
+                if (!e.repeat && (k === 'q' || k === 'e' || k === 'i' || e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'KeyI')) {
                     if (isNearDenonDoor()) {
                         e.preventDefault();
                         showDenonDoorQrModal();
