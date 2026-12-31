@@ -31,3 +31,16 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Logs & JVM crash reports ###
+*.log
+hs_err_pid*
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Secrets & local config ###
+.env
+.env.local
+*.local.properties
