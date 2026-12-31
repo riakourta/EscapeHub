@@ -1,0 +1,37 @@
+# Προεπιλεγμένος owner (συντονισμός)
+* @riakourta
+
+# Άτομο 1 — WebSocket leave, reconnect & multi-tab
+/src/main/java/gr/ihu/escapehub/movement/handler/MovementHandler.java @christsi33
+/src/main/java/gr/ihu/escapehub/lobby/handler/ @christsi33
+/**/gameSocket.js @christsi33
+/**/gameChatAndExit.js @christsi33
+
+# Άτομο 2 — Κατάλογος αποστολών (ιστορικό) & JournalService
+/**/missionsCatalog.* @Rozalia1212
+/src/main/java/gr/ihu/escapehub/journal/service/JournalService.java @Rozalia1212
+/src/main/java/gr/ihu/escapehub/progress/ @Rozalia1212
+
+# Άτομο 3 — Sully QR, renderer & puzzleUi
+/**/puzzleUi.js @konstantinosk03
+/**/gameRenderer.js @konstantinosk03
+/**/sully.html @konstantinosk03
+
+# Άτομο 4 — Διάταξη Denon & Endings CSS/JS
+/**/denon.html @kongkeli
+/**/missionsHud.css @kongkeli
+/**/denonEscapeTimer.css @kongkeli
+/**/denonEndings.* @kongkeli
+
+# Άτομο 5 — Git workflow, CI, docs & Docker tags
+/.github/ @riakourta
+/.gitignore @riakourta
+/CONTRIBUTING.md @riakourta
+/CHANGELOG.md @riakourta
+/README.md @riakourta
+/Dockerfile @riakourta
+/docker-compose.yml @riakourta
+
+# Άτομο 6 — Mutation testing & tests
+/src/test/ @trovaotrova
+/pom.xml @trovaotrova @riakourta
