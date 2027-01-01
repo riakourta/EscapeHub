@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import jakarta.annotation.PreDestroy;
 
 @Component
 public class MovementHandler extends TextWebSocketHandler {
@@ -79,6 +79,11 @@ public class MovementHandler extends TextWebSocketHandler {
         this.gameStateManager = gameStateManager;
     }
 
+    @PreDestroy
+    public void shutdown() {
+        disconnectScheduler.shutdownNow();
+    }
+
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         session.setTextMessageSizeLimit(4096);
@@ -119,6 +124,8 @@ public class MovementHandler extends TextWebSocketHandler {
             move(session, event);
         } else if ("collect".equals(type)) {
             collect(session, event);
+        }else if("leave".equals(type)) {
+            leave(session);
         } else {
             error(session, "UNKNOWN_TYPE", "Άγνωστος τύπος μηνύματος.");
         }
@@ -184,6 +191,33 @@ public class MovementHandler extends TextWebSocketHandler {
 
         updatePuzzle();
         broadcastSnapshot();
+    }
+
+    private void leave(WebSocketSession session) throws IOException {
+        sessions.remove(session.getId());
+        String playerId = playerIds.remove(session.getId());
+
+        if (playerId != null && !playerIds.containsValue(playerId)) {
+            state.removePlayer(playerId);
+            updatePuzzle();
+            broadcastSnapshot();
+
+            GameStateManager.LeaveResult leaveResult = gameStateManager.removePlayer(playerId);
+            if (leaveResult.outcome() == GameStateManager.PlayerLeaveOutcome.GAME_STOPPED) {
+                Map<String, Object> abortMsg = Map.of(
+                        "type", "GAME_ABORTED",
+                        "remainingPlayers", leaveResult.remainingPlayers(),
+                        "reason", leaveResult.message()
+                );
+                for (WebSocketSession peer : List.copyOf(sessions.values())) {
+                    sendSafely(peer, abortMsg);
+                }
+            }
+        }
+
+        if (session.isOpen()) {
+            session.close(CloseStatus.NORMAL);
+        }
     }
 
     private void move(
@@ -339,30 +373,10 @@ public class MovementHandler extends TextWebSocketHandler {
         sessions.remove(session.getId());
         String playerId = playerIds.remove(session.getId());
 
-        if (playerId != null) {
+        if (playerId != null && !playerIds.containsValue(playerId)) {
             state.removePlayer(playerId);
             updatePuzzle();
             broadcastSnapshot();
-
-            // Δίνουμε 6 δευτερόλεπτα περιθώριο για μετάβαση από museum.html -> room2.html -> sully.html
-            disconnectScheduler.schedule(() -> {
-                synchronized (MovementHandler.this) {
-                    if (playerIds.containsValue(playerId)) {
-                        return;
-                    }
-                    GameStateManager.LeaveResult leaveResult = gameStateManager.removePlayer(playerId);
-                    if (leaveResult.outcome() == GameStateManager.PlayerLeaveOutcome.GAME_STOPPED) {
-                        Map<String, Object> abortMsg = Map.of(
-                                "type", "GAME_ABORTED",
-                                "remainingPlayers", leaveResult.remainingPlayers(),
-                                "reason", leaveResult.message()
-                        );
-                        for (WebSocketSession peer : List.copyOf(sessions.values())) {
-                            sendSafely(peer, abortMsg);
-                        }
-                    }
-                }
-            }, 6, TimeUnit.SECONDS);
         }
     }
 
