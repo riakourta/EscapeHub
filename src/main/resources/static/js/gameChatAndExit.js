@@ -1,13 +1,32 @@
 (() => {
     const WS_ENDPOINT = '/ws/lobby';
-    const EXIT_PAGE = 'profile.html';
+    const EXIT_PAGE = 'lobby.html';
 
-    // Διαβάζει nickname και χρώμα από το profile.html
+    function readAuthValue(keys, fallback = '') {
+        const keyList = Array.isArray(keys) ? keys : [keys];
+        const primaryKey = keyList[0];
+
+        for (const k of keyList) {
+            const val = sessionStorage.getItem(k);
+            if (val !== null && val !== '') return val;
+        }
+        for (const k of keyList) {
+            const val = localStorage.getItem(k);
+            if (val !== null && val !== '') {
+                sessionStorage.setItem(primaryKey, val);
+                return val;
+            }
+        }
+        return fallback;
+    }
+
     const nickKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS?.NICKNAME) || 'nickname';
     const colorKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS?.AVATAR_COLOR) || 'avatarColor';
+    const tokenKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS?.TOKEN) || 'jwtToken';
 
-    const nickname = localStorage.getItem(nickKey) || localStorage.getItem('nickname') || localStorage.getItem('username') || 'Ληστής';
-    const playerColor = localStorage.getItem(colorKey) || localStorage.getItem('avatarColor') || '#38bdf8';
+    const nickname = readAuthValue([nickKey, 'nickname', 'username'], 'Ληστής');
+    const playerColor = readAuthValue([colorKey, 'avatarColor'], '#38bdf8');
+    const token = readAuthValue([tokenKey, 'jwtToken'], '');
 
     // 1. CSS για το Chat, το Exit και το Abort Modal
     const style = document.createElement('style');
@@ -237,12 +256,7 @@
         </div>
     `;
 
-    // Το Exit παραμένει πάνω δεξιά. Μόνο η Denon έχει ενσωματωμένο chat slot.
-    const denonChatSlot = document.body.classList.contains('room-denon')
-        ? document.getElementById('chat-container')
-        : null;
-    document.body.append(exitBtn, abortModal);
-    (denonChatSlot || document.body).appendChild(chatWidget);
+    document.body.append(exitBtn, abortModal, chatWidget);
 
     // 3. WebSocket για Chat & Exit
     const chatMessagesEl = document.getElementById('chat-messages');
@@ -281,17 +295,21 @@
         updateUnreadBadge();
     }
 
-    if (denonChatSlot) setChatCollapsed(true);
-
     chatToggleBtn.addEventListener('click', () => {
         setChatCollapsed(!isChatCollapsed);
         chatToggleBtn.blur();
     });
 
+    let abortModalShown = false;
+    function showAbortModal(reason) {
+        if (abortModalShown) return;
+        abortModalShown = true;
+        if (reason) abortReasonEl.textContent = reason;
+        abortModal.style.display = 'flex';
+    }
+
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(protocol + '//' + window.location.host + WS_ENDPOINT);
-    const tokenKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.STORAGE_KEYS?.TOKEN) || 'jwtToken';
-    const token = localStorage.getItem(tokenKey) || localStorage.getItem('jwtToken') || '';
 
     socket.addEventListener('open', () => {
         socket.send(JSON.stringify({
@@ -300,21 +318,29 @@
             token: token
         }));
     });
+    socket.addEventListener('error', (err) => {
+        console.error('Σφάλμα σύνδεσης lobby/chat:', err);
+    });
+    socket.addEventListener('close', (event) => {
+        console.info('Η σύνδεση lobby/chat έκλεισε:', event.code, event.reason);
+    });
     socket.addEventListener('message', (event) => {
-        const data = JSON.parse(event.data);
+        let data;
+        try {
+            data = JSON.parse(event.data);
+        } catch (err) {
+            console.error('Μη έγκυρο μήνυμα lobby:', err);
+            return;
+        }
 
         if (data.type === 'CHAT_MESSAGE') {
             appendChatMessage(data.sender, data.color, data.message);
-        } else if (data.type === 'GAME_ABORTED') {
-            if (data.reason) abortReasonEl.textContent = data.reason;
-            abortModal.style.display = 'flex';
         }
     });
     window.addEventListener('ws:message', (event) => {
         const data = event.detail;
         if (data && data.type === 'GAME_ABORTED') {
-            if (data.reason) abortReasonEl.textContent = data.reason;
-            abortModal.style.display = 'flex';
+            showAbortModal(data.reason);
         }
     });
 
@@ -331,7 +357,7 @@
                 message: text
             }));
         } else {
-            appendChatMessage(nickname, playerColor, text);
+            appendChatMessage('Σύστημα', '#f87171', 'Δεν υπάρχει σύνδεση με το chat.');
         }
 
         chatInput.value = '';
@@ -342,17 +368,32 @@
     });
 
     exitBtn.addEventListener('click', () => {
+        exitBtn.disabled = true;
+
+        if (typeof gameSocket !== 'undefined' && typeof gameSocket.sendLeave === 'function') {
+            gameSocket.sendLeave();
+        }
+
         if (socket.readyState === WebSocket.OPEN) {
             socket.send(JSON.stringify({
                 type: 'LEAVE_GAME',
                 username: `${playerColor}|${nickname}`
             }));
-            socket.close();
+            socket.close(1000, 'Player left');
         }
-        window.location.href = EXIT_PAGE;
+
+        setTimeout(() => {
+            window.location.href = EXIT_PAGE;
+        }, 120);
     });
 
     abortBackBtn.addEventListener('click', () => {
+        if (typeof gameSocket !== 'undefined' && typeof gameSocket.sendLeave === 'function') {
+            gameSocket.sendLeave();
+        }
+        if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+            socket.close(1000, 'Player left');
+        }
         window.location.href = EXIT_PAGE;
     });
 

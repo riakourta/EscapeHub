@@ -1,5 +1,27 @@
 const gameSocket = (() => {
     let ws = null;
+    let lastSocketUrl = null;
+    let intentionalClose = false;
+    let reconnectAttempts = 0;
+    let reconnectTimer = null;
+
+    function readAuthValue(keys, fallback = '') {
+        const keyList = Array.isArray(keys) ? keys : [keys];
+        const primaryKey = keyList[0];
+
+        for (const k of keyList){
+            const val = sessionStorage.getItem(k);
+            if (val !== null && val !== '') return val;
+        }
+        for (const k of keyList){
+            const val = localStorage.getItem(k);
+            if (val !== null && val !== ''){
+                sessionStorage.setItem(primaryKey, val);
+                return val;
+            }
+        }
+        return fallback;
+    }
 
     function logToJournal(message) {
         if (window.SharedJournal && typeof window.SharedJournal.appendMessage === 'function') {
@@ -60,6 +82,19 @@ const gameSocket = (() => {
         return emit('collect', {
             exhibitId: exhibit.id
         });
+    }
+
+    function sendLeave() {
+        intentionalClose = true;
+        if(reconnectTimer){
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+        }
+        const sent = emit('leave', {});
+        if(ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            ws.close(1000, 'Player left');
+        }
+        return sent;
     }
 
     function applyPuzzleState(puzzle) {
@@ -218,6 +253,9 @@ const gameSocket = (() => {
     function connect(socketUrl) {
         if (!socketUrl) return;
 
+        lastSocketUrl = socketUrl;
+        intentionalClose = false;
+
         if (
             ws &&
             (
@@ -233,22 +271,19 @@ const gameSocket = (() => {
                 ? API_CONFIG.STORAGE_KEYS
                 : {};
 
-        const token = localStorage.getItem(
-            storageKeys?.TOKEN || 'jwtToken'
-        );
+        const tokenKey = storageKeys?.TOKEN || 'jwtToken';
+        const token = readAuthValue([tokenKey, 'jwtToken']);
 
         if (!token) {
             console.error('Δεν υπάρχει token. Κάνε ξανά login.');
             return;
         }
 
-        const nickname =
-            localStorage.getItem(storageKeys?.NICKNAME || 'nickname') ||
-            localStorage.getItem('username') ||
-            'Player';
-        const profileColor = localStorage.getItem(
-            storageKeys?.AVATAR_COLOR || 'avatarColor'
-        );
+        const nickKey = storageKeys?.NICKNAME || 'nickname';
+        const nickname = readAuthValue([nickKey, 'nickname', 'username'], 'Player');
+
+        const colorKey = storageKeys?.AVATAR_COLOR || 'avatarColor';
+        const profileColor = readAuthValue([colorKey, 'avatarColor']);
 
         const colorMap = {
             '#38bdf8': 'blue',
@@ -271,6 +306,13 @@ const gameSocket = (() => {
         ws = new WebSocket(socketUrl);
 
         ws.onopen = () => {
+
+            reconnectAttempts = 0;
+            if(reconnectTimer){
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+
             ws.send(JSON.stringify({
                 type: 'join',
                 token,
@@ -293,6 +335,13 @@ const gameSocket = (() => {
                 event.code,
                 event.reason
             );
+            ws = null;
+
+            if (!intentionalClose && lastSocketUrl && reconnectAttempts < 6) {
+                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
+                reconnectAttempts += 1;
+                reconnectTimer = setTimeout(() => connect(lastSocketUrl), delay);
+            }
         };
     }
 
@@ -301,6 +350,7 @@ const gameSocket = (() => {
         emit,
         sendMove,
         sendExhibitCollected,
+        sendLeave,
         logToJournal,
         updateTeamCollection,
         onServerMessage

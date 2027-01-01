@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import jakarta.annotation.PreDestroy;
 
 @Component
 public class LobbyHandler extends TextWebSocketHandler {
@@ -44,6 +44,11 @@ public class LobbyHandler extends TextWebSocketHandler {
         this.gameStateManager = gameStateManager;
         this.minPlayers = minPlayers;
         this.maxPlayers = maxPlayers;
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        disconnectScheduler.shutdownNow();
     }
 
     @Override
@@ -157,24 +162,8 @@ public class LobbyHandler extends TextWebSocketHandler {
     }
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
-        String removedPlayer = players.remove(session);
-        if (removedPlayer == null || removedPlayer.isBlank()) {
-            return;
-        }
-
-        // Δίνουμε 6 δευτερόλεπτα περιθώριο για μετάβαση σε επόμενο δωμάτιο (π.χ. museum.html -> sully.html)
-        disconnectScheduler.schedule(() -> {
-            try {
-                boolean reconnected = players.values().stream()
-                        .anyMatch(p -> p.equalsIgnoreCase(removedPlayer));
-                if (!reconnected) {
-                    handlePlayerExitInGame(removedPlayer);
-                }
-            } catch (IOException e) {
-                logger.warn("Σφάλμα κατά τον έλεγχο αποσύνδεσης παίκτη {}", removedPlayer, e);
-            }
-        }, 6, TimeUnit.SECONDS);
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        players.remove(session);
     }
 
     private LobbyStateResponseDto buildStateDto(MessageType type, String reason) {
