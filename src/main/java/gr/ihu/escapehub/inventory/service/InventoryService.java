@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class InventoryService {
 
-    private final Map<Long, Map<String, InventoryItemDto>> playerInventories = new ConcurrentHashMap<>();
+    private final Map<String, Map<Long, Map<String, InventoryItemDto>>> sessionInventories = new ConcurrentHashMap<>();
     private final JournalService journalService;
     private final ApplicationEventPublisher eventPublisher;
     private static final int MAX_NOTE_LENGTH = 300;
@@ -24,11 +24,21 @@ public class InventoryService {
         this.eventPublisher = eventPublisher;
     }
 
-    public List<InventoryItemDto> getInventory(Long userId) {
-        Map<String, InventoryItemDto> items = playerInventories.get(userId);
-        if (items == null) {
-            return List.of();
+    private Map<String, InventoryItemDto> itemsFor(Long userId) {
+        String sessionKey = journalService != null ? journalService.getActiveSessionId() : "default";
+        return sessionInventories
+                .computeIfAbsent(sessionKey, k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(userId, k -> new LinkedHashMap<>());
+    }
+
+    public void clearSession(String sessionId) {
+        if (sessionId != null && !sessionId.isBlank()) {
+            sessionInventories.remove(sessionId.trim());
         }
+    }
+
+    public List<InventoryItemDto> getInventory(Long userId) {
+        Map<String, InventoryItemDto> items = itemsFor(userId);
         synchronized (items) {
             return List.copyOf(items.values());
         }
@@ -46,11 +56,7 @@ public class InventoryService {
                 false
         );
 
-        Map<String, InventoryItemDto> items = playerInventories.computeIfAbsent(
-                userId,
-                key -> new LinkedHashMap<>()
-        );
-
+        Map<String, InventoryItemDto> items = itemsFor(userId);
         synchronized (items) {
             items.putIfAbsent(normalizedId, sanitized);
             return List.copyOf(items.values());
@@ -84,20 +90,18 @@ public class InventoryService {
                 true
         );
 
-        Map<String, InventoryItemDto> items = playerInventories.computeIfAbsent(
-                userId,
-                key -> new LinkedHashMap<>()
-        );
-
+        Map<String, InventoryItemDto> items = itemsFor(userId);
         synchronized (items) {
             items.put(noteId, noteItem);
             return List.copyOf(items.values());
         }
     }
 
-    public ShareResult shareItem(Long userId, String itemId) {return shareItem(userId, itemId, null, null);}
+    public ShareResult shareItem(Long userId, String itemId) {
+        return shareItem(userId, itemId, null, null);
+    }
 
-    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname){
+    public ShareResult shareItem(Long userId, String itemId, String fallbackAuthorNickname) {
         return shareItem(userId, itemId, fallbackAuthorNickname, null);
     }
 
@@ -107,10 +111,7 @@ public class InventoryService {
         }
 
         String normalizedId = itemId.trim();
-        Map<String, InventoryItemDto> items = playerInventories.get(userId);
-        if (items == null) {
-            throw new IllegalArgumentException("Δεν βρέθηκε το στοιχείο στο inventory: " + normalizedId);
-        }
+        Map<String, InventoryItemDto> items = itemsFor(userId);
 
         InventoryItemDto sharedItem;
         List<InventoryItemDto> updatedInventory;

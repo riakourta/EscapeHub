@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EscapeHub — Κατάλογος Αποστολών</title>
+    <title>EscapeHub — Ιστορικό & Κατάλογος Αποστολών</title>
     <link rel="stylesheet" href="css/missionsCatalog.css">
 </head>
 <body>
@@ -12,11 +12,19 @@
         <div class="catalog-header-text">
             <h1 class="catalog-title">📋 Κατάλογος Αποστολών</h1>
             <p class="catalog-subtitle">
-                Επίλεξε πτέρυγα για έναρξη ή συνέχεια. Η πρόοδος της ομάδας αποθηκεύεται αυτόματα.
+                Χρονολογικό ιστορικό συνεδριών. Επίλεξε οποιαδήποτε καταχώρηση για «Συνέχιση από εδώ» ή ξεκίνα μια νέα αποστολή.
             </p>
         </div>
         <div class="catalog-header-actions">
             <span id="catalog-team-badge" class="catalog-team-badge" hidden></span>
+            <select id="catalog-new-room-select" class="catalog-select" aria-label="Επιλογή πτέρυγας για νέα αποστολή">
+                <option value="1">Πτέρυγα Richelieu</option>
+                <option value="2">Πτέρυγα Sully</option>
+                <option value="3">Πτέρυγα Denon</option>
+            </select>
+            <button id="catalog-new-btn" type="button" class="catalog-btn catalog-btn--new">
+                + Νέα Αποστολή
+            </button>
             <button id="catalog-refresh-btn" type="button" class="catalog-btn catalog-btn--secondary">
                 ↻ Ανανέωση
             </button>
@@ -24,28 +32,35 @@
         </div>
     </header>
 
-    <section id="catalog-summary" class="catalog-summary" aria-label="Σύνοψη προόδου ομάδας" hidden>
+    <section id="catalog-summary" class="catalog-summary" aria-label="Σύνοψη ιστορικού ομάδας" hidden>
         <div class="summary-stat">
-            <span class="summary-label">Ολοκληρωμένα Δωμάτια</span>
-            <strong id="summary-rooms" class="summary-value">0 / 0</strong>
+            <span class="summary-label">Συνολικές Καταχωρήσεις</span>
+            <strong id="summary-total" class="summary-value">0</strong>
         </div>
         <div class="summary-stat">
-            <span class="summary-label">Στάδια / Γρίφοι</span>
-            <strong id="summary-steps" class="summary-value">0 / 0</strong>
+            <span class="summary-label">Σε Εξέλιξη</span>
+            <strong id="summary-active" class="summary-value">0</strong>
         </div>
         <div class="summary-stat">
-            <span class="summary-label">Κοινό Ημερολόγιο</span>
+            <span class="summary-label">Καταχωρήσεις Ημερολογίου</span>
             <strong id="summary-journal" class="summary-value">0</strong>
         </div>
     </section>
 
+    <nav id="catalog-filters" class="catalog-filters" aria-label="Φίλτρα ανά πτέρυγα">
+        <button type="button" class="filter-chip filter-chip--active" data-room="all">Όλα</button>
+        <button type="button" class="filter-chip" data-room="1">Richelieu</button>
+        <button type="button" class="filter-chip" data-room="2">Sully</button>
+        <button type="button" class="filter-chip" data-room="3">Denon</button>
+    </nav>
+
     <div id="catalog-loading" class="catalog-state" role="status" aria-live="polite">
-        Φόρτωση προόδου αποστολών...
+        Φόρτωση ιστορικού αποστολών...
     </div>
 
     <div id="catalog-notice" class="catalog-notice" role="status" aria-live="polite" hidden></div>
 
-    <section id="catalog-grid" class="catalog-grid" aria-label="Διαθέσιμες αποστολές"></section>
+    <section id="catalog-grid" class="catalog-grid" aria-label="Χρονολογικό ιστορικό αποστολών"></section>
 </main>
 
 <script src="apiClient.js"></script>
