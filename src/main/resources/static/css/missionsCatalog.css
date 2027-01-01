@@ -39,7 +39,7 @@ body {
 
 .catalog-header-text {
     min-width: 0;
-    flex: 1 1 320px;
+    flex: 1 1 300px;
 }
 
 .catalog-title {
@@ -74,6 +74,16 @@ body {
     white-space: nowrap;
 }
 
+.catalog-select {
+    background: #141422;
+    border: 1px solid #2e2e44;
+    border-radius: 5px;
+    color: #e5e7eb;
+    font-size: 0.84rem;
+    padding: 7px 10px;
+    cursor: pointer;
+}
+
 .catalog-summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -103,14 +113,49 @@ body {
     color: #f1f5f9;
 }
 
+.catalog-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.filter-chip {
+    background: #0d0d14;
+    border: 1px solid #262638;
+    border-radius: 999px;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.filter-chip:hover {
+    border-color: #3f3f5a;
+    color: #e5e7eb;
+}
+
+.filter-chip--active {
+    background: #141422;
+    border-color: #e6c36a;
+    color: #e6c36a;
+}
+
 .catalog-state {
     background: #0d0d14;
     border: 1px solid #262638;
     border-radius: 6px;
-    padding: 18px 20px;
+    padding: 20px;
     text-align: center;
     font-size: 0.9rem;
     color: #cbd5e1;
+}
+
+.catalog-empty {
+    color: #94a3b8;
+    border-style: dashed;
 }
 
 .catalog-notice {
@@ -132,37 +177,51 @@ body {
 }
 
 .catalog-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .mission-card {
     background: #0d0d14;
     border: 1px solid #262638;
-    border-top: 3px solid #374151;
+    border-left: 4px solid #374151;
     border-radius: 8px;
-    padding: 18px;
+    padding: 16px 18px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
-    min-width: 0;
-    overflow-wrap: break-word;
-    transition: border-color 0.2s ease, transform 0.15s ease;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.2s ease, transform 0.15s ease, background-color 0.15s ease;
 }
 
 .mission-card:hover {
     border-color: #3f3f5a;
+    background: #12121d;
+    transform: translateY(-1px);
+}
+
+.mission-card:focus-visible {
+    outline: 2px solid #00d2ff;
+    outline-offset: 2px;
 }
 
 .mission-card--in-progress {
-    border-top-color: #00d2ff;
+    border-left-color: #00d2ff;
 }
 
 .mission-card--completed {
-    border-top-color: #00e676;
+    border-left-color: #00e676;
     background: #0c1411;
+}
+
+.mission-card--completed:hover {
+    background: #101c17;
+}
+
+.mission-card--paused {
+    border-left-color: #e6c36a;
 }
 
 .mission-card-top {
@@ -170,14 +229,34 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    flex-wrap: wrap;
 }
 
-.mission-room-tag {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+.mission-timestamp {
+    font-size: 0.78rem;
     color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+}
+
+.mission-heading-wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mission-card-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #e6c36a;
+}
+
+.mission-session-tag {
+    font-size: 0.74rem;
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .mission-status-badge {
@@ -187,12 +266,6 @@ body {
     border-radius: 999px;
     border: 1px solid transparent;
     white-space: nowrap;
-}
-
-.mission-status-badge--not-started {
-    background: #1a1a28;
-    border-color: #32324a;
-    color: #cbd5e1;
 }
 
 .mission-status-badge--in-progress {
@@ -207,12 +280,10 @@ body {
     color: #00e676;
 }
 
-.mission-card-title {
-    margin: 0;
-    font-size: 1.12rem;
-    font-weight: 700;
+.mission-status-badge--paused {
+    background: #1f1912;
+    border-color: rgba(230, 195, 106, 0.45);
     color: #e6c36a;
-    line-height: 1.35;
 }
 
 .mission-progress-block {
@@ -232,7 +303,7 @@ body {
 
 .mission-progress-track {
     width: 100%;
-    height: 8px;
+    height: 7px;
     background: #1a1a28;
     border-radius: 999px;
     overflow: hidden;
@@ -241,7 +312,6 @@ body {
 
 .mission-progress-fill {
     height: 100%;
-    width: 0;
     border-radius: 999px;
     background: #475569;
     transition: width 0.25s ease;
@@ -255,6 +325,10 @@ body {
     background: #00e676;
 }
 
+.mission-card--paused .mission-progress-fill {
+    background: #e6c36a;
+}
+
 .mission-meta {
     margin: 0;
     padding: 10px 12px;
@@ -262,35 +336,31 @@ body {
     border: 1px solid #262638;
     border-radius: 6px;
     display: flex;
-    flex-direction: column;
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 12px 24px;
 }
 
 .mission-meta-row {
     display: flex;
-    justify-content: space-between;
     align-items: baseline;
-    gap: 10px;
+    gap: 8px;
     font-size: 0.8rem;
 }
 
 .mission-meta-row dt {
     margin: 0;
     color: #94a3b8;
-    flex-shrink: 0;
 }
 
 .mission-meta-row dd {
     margin: 0;
     color: #f1f5f9;
     font-weight: 600;
-    text-align: right;
-    overflow-wrap: break-word;
 }
 
 .mission-card-footer {
-    margin-top: auto;
-    padding-top: 2px;
+    display: flex;
+    justify-content: flex-end;
 }
 
 .catalog-btn {
@@ -317,27 +387,16 @@ body {
     cursor: default;
 }
 
-.catalog-btn--block {
-    width: 100%;
-    padding: 10px 14px;
-}
-
-.catalog-btn--start {
-    background: #990000;
-    border-color: #b91c1c;
-    color: #ffffff;
-}
-
-.catalog-btn--continue {
-    background: #00d2ff;
-    border-color: #00d2ff;
+.catalog-btn--new {
+    background: #e6c36a;
+    border-color: #e6c36a;
     color: #0d0d14;
 }
 
-.catalog-btn--completed {
-    background: #102119;
-    border-color: rgba(0, 230, 118, 0.55);
-    color: #00e676;
+.catalog-btn--resume {
+    background: #00d2ff;
+    border-color: #00d2ff;
+    color: #0d0d14;
 }
 
 .catalog-btn--secondary {
@@ -355,4 +414,25 @@ body {
 .catalog-btn--ghost:hover {
     border-color: #6b7280;
     color: #ffffff;
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 16px 12px 28px;
+    }
+    .catalog-header {
+        padding: 16px;
+    }
+    .catalog-header-actions {
+        width: 100%;
+    }
+    .catalog-select,
+    .catalog-btn--new,
+    .catalog-btn--secondary,
+    .catalog-btn--ghost {
+        flex: 1 1 auto;
+    }
+    .mission-card-footer .catalog-btn--resume {
+        width: 100%;
+    }
 }

@@ -70,21 +70,49 @@
                 showError(data.count, data.required || 3, data.maxPlayers || defaultMaxPlayers);
                 break;
 
-            case MessageType.GAME_STARTING:
-                showStarting();
-                window.location.href = nextPage;
-                break;
+            case MessageType.GAME_STARTING: {
+                            showStarting();
+                            const sid = data.sessionId || window.__activeSessionId || '';
+                            const targetUrl = sid
+                                ? `${nextPage}?sessionId=${encodeURIComponent(sid)}`
+                                : nextPage;
+                            window.location.href = targetUrl;
+                            break;
+                        }
         }
     });
 
-    startBtn.addEventListener('click', () => {
-        if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({
-                type: MessageType.START_HEIST
-            }));
-        }
-    });
+startBtn.addEventListener('click', async () => {
+        if (socket.readyState !== WebSocket.OPEN) return;
 
+        startBtn.disabled = true;
+        try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const res = await fetch('/api/progress/sessions', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ roomId: 1 })
+            });
+
+            if (res.ok) {
+                const sessionData = await res.json();
+                window.__activeSessionId = sessionData.sessionId;
+            }
+        } catch (err) {
+            console.error('Αποτυχία δημιουργίας νέας συνεδρίας:', err);
+        } finally {
+            startBtn.disabled = false;
+        }
+
+        socket.send(JSON.stringify({
+            type: MessageType.START_HEIST,
+            sessionId: window.__activeSessionId || null
+        }));
+    });
     exitBtn.addEventListener('click', () => {
         if (socket.readyState === WebSocket.OPEN) {
             socket.send(JSON.stringify({

@@ -119,16 +119,12 @@ public class MissionService {
             return;
         }
         Set<String> completedIds = progressService.getCompletedMissionIds(ProgressService.DEFAULT_TEAM_ID, roomId);
-        if (completedIds == null || completedIds.isEmpty()) {
-            return;
-        }
-        for (String missionId : completedIds) {
-            MissionDto mission = roomMap.get(missionId);
-            if (mission != null) {
-                synchronized (mission) {
-                    if (!mission.isCompleted()) {
-                        mission.setCompleted(true);
-                    }
+        Set<String> safeCompleted = (completedIds != null) ? completedIds : Set.of();
+        for (MissionDto mission : roomMap.values()) {
+            synchronized (mission) {
+                boolean shouldBeCompleted = safeCompleted.contains(mission.getId());
+                if (mission.isCompleted() != shouldBeCompleted) {
+                    mission.setCompleted(shouldBeCompleted);
                 }
             }
         }
